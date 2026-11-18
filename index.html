@@ -313,6 +313,23 @@
             }
             .card-title { font-size: 28px; }
         }
+
+        /* ── Meadow: fixed to the bottom of the viewport, revealed once the visitor reaches the end of the page ── */
+        :root { --meadow-h: clamp(180px, 24vw, 460px); }
+        .page { padding-bottom: calc(var(--meadow-h) + 80px); }   /* room so the meadow never covers content */
+        .meadow {
+            position: fixed;
+            left: 0; right: 0; bottom: 0;
+            width: 100%;
+            height: var(--meadow-h);
+            background: #8c9b6c url('./images/meadow.webp') center bottom / cover no-repeat;
+            transform: translateY(101%);
+            transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
+            pointer-events: none;
+            z-index: 5;
+        }
+        .meadow.is-visible { transform: translateY(0); }
+        @media (prefers-reduced-motion: reduce) { .meadow { transition: opacity 0.3s ease; opacity: 0; transform: none; } .meadow.is-visible { opacity: 1; } }
     </style>
 </head>
 <body>
@@ -339,6 +356,8 @@
 
         <main class="grid" id="grid"></main>
     </div>
+
+    <div class="meadow" id="meadow" aria-hidden="true"></div>
 
     <script>
     // Project order matches the layout top-to-bottom, left-to-right.
@@ -408,6 +427,25 @@
         video.currentTime = 3;   /* start frozen at 3 seconds */
         playObserver.observe(thumb);
     });
+
+    // Meadow: slide up from the bottom edge once the visitor has scrolled to the end of the page
+    (function () {
+        const meadow = document.getElementById('meadow');
+        let ticking = false;
+        function update() {
+            ticking = false;
+            const doc = document.documentElement;
+            const remaining = doc.scrollHeight - (window.scrollY + window.innerHeight);
+            // Hysteresis: show within 8px of the bottom, hide again once the visitor scrolls ~60px back up
+            if (remaining <= 8) meadow.classList.add('is-visible');
+            else if (remaining > 60) meadow.classList.remove('is-visible');
+        }
+        function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+        window.addEventListener('load', update);
+        update();
+    })();
     </script>
 </body>
 </html>
