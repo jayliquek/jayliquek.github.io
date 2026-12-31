@@ -167,7 +167,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @media(max-aspect-ratio:23/20){.solo .low{justify-content:center}#cities button{padding:0 8px;font-size:calc(15px*var(--type))}.solo .eye{bottom:max(12px,env(safe-area-inset-bottom))}.solo #prev,.solo #nxt,.solo #calm{bottom:max(12px,env(safe-area-inset-bottom))}}
 @media(max-height:500px) and (min-aspect-ratio:23/20){.solo .eye{bottom:max(4px,env(safe-area-inset-bottom))}}
 @media(max-width:350px){#intro{font-size:calc(15px*var(--type));line-height:1.36}#cities{gap:0}#cities button{padding:0 5px;font-size:calc(13px*var(--type))}#cap b{font-size:calc(20px*var(--type))}#words{font-size:calc(15px*var(--type))}#calm{display:none}}
+/* embedded in the site: leave room top right for the site's round close button */
+html.embedded .top{padding-right:calc(max(clamp(12px,2.4vw,32px),env(safe-area-inset-right)) + 52px)}
+html.embedded #stash{right:calc(max(clamp(12px,2.4vw,32px),env(safe-area-inset-right)) + 48px)}
+@media(max-aspect-ratio:23/20){html.embedded .top{padding-right:calc(max(16px,env(safe-area-inset-right)) + 52px)}html.embedded #stash{right:calc(max(16px,env(safe-area-inset-right)) + 48px)}}
 </style>
+<script>if(window.parent!==window)document.documentElement.classList.add('embedded')</script>
 </head><body>
 <canvas id="stage" role="img" aria-label="A collage of floating chairs"></canvas>
 <div class="bar top"><p id="cap" aria-live="polite"></p><div class="set nav" id="nav" hidden><button id="write">Write</button><button id="copy" hidden>Copy all text</button><button id="prev" aria-label="Previous chair">Previous</button><button id="nxt" aria-label="Next chair">Next</button><button id="back">Back</button></div></div>
