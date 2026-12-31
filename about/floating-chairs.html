@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<!-- FLOATING CHAIRS, by Jay
+     TO EDIT   Words and look are in the two blocks just below. Everything after them is the 3D drawing.
+               Or open this page with ?edit on the end of its address, press Write, change the words in place,
+               then press Copy all text and paste the result over the WORDS block.
+     TO EMBED  Use an <iframe>, full width and 100dvh tall. Do not inline it: its CSS is global and it listens for
+               arrow keys and Escape. Drags on the canvas do not scroll the page around it.
+     It is one self-contained page: raw WebGL, no build step. It loads nothing else. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Floating chairs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<meta name="claude:search" content="A full-screen interactive collage of 3D risograph seats, printed in transparent line-textured inks. One chair peeps out of the corner; dragging it onto the page pulls eleven more chairs, booths and benches out behind it. Click a seat to bring it into focus on a turntable with its name, place and a personal memory. City buttons gather the seats from Singapore, Hong Kong, Chicago or New York. A Write button edits the text. Portfolio hero or chair gallery.">
+<!-- ═════════ WORDS: change anything after a colon. name = title, when = place, city = which group it joins, tale = memory. ═════════ -->
+<script type="application/json" id="words-to-edit">
+{
+  "Introduction": {
+    "tale": "I was born in Singapore and grew up between Hong Kong, Chicago and New York, where I currently live.\n\nThese seats hold my memories from childhood to today. Each one evokes a different sensibility, and together they have helped shape my experiences in life.\n\nExplore a memory by pulling up a chair."
+  },
+  "Collage": {
+    "name": "Pick a chair",
+    "when": "",
+    "tale": ""
+  },
+  "Plastic chair": {
+    "name": "Monobloc chair",
+    "city": "Singapore",
+    "when": "Singapore",
+    "tale": "Nothing particular. Just a chair from Singapore."
+  },
+  "Stools and table": {
+    "name": "Hawker table",
+    "city": "Singapore",
+    "when": "East Coast Lagoon Food Village, Singapore",
+    "tale": "My grandma coaxed me into having fried fish noodle soup with her. She choped (reserved) our seats with a tissue packet, barely half full, and told me to sit while she ordered."
+  },
+  "Seaside bench": {
+    "name": "Terrazzo bench",
+    "city": "Singapore",
+    "when": "East Coast Park, Singapore",
+    "tale": "Our teachers took us to the beach for our fitness test and timed us as we ran 1.6 km. It was a very Singaporean part of growing up."
+  },
+  "Round plastic stool": {
+    "name": "Kopitiam stool",
+    "city": "Singapore",
+    "when": "Beach Road Prawn Mee, Singapore",
+    "tale": "I grew up having weekend lunches here with my parents and cousins. The shop was known for its broth, made with prawn shells simmered overnight to draw out the flavor. Coming back reminds me of those lunches."
+  },
+  "Booth seat": {
+    "name": "Ka wai booth",
+    "city": "Hong Kong",
+    "when": "Cha chaan teng, Hong Kong",
+    "tale": "I sat in a ka wai, 卡位 (booth seat). I ordered a bolo bao, with a milk tea on the side."
+  },
+  "Tram seat": {
+    "name": "Ding ding seat",
+    "city": "Hong Kong",
+    "when": "Ding ding tram, Hong Kong",
+    "tale": "The ding ding was an easier way to get from Wan Chai to Central while taking the city in. I can still hear the ding of its bell clearly in my head."
+  },
+  "Rattan bistro chair": {
+    "name": "Rattan bistro chair",
+    "city": "Chicago",
+    "when": "The Cheesecake Factory, Chicago",
+    "tale": "It was my first time in America. I saw a glass case with every kind of cheesecake you could order. We underestimated the portions and brought home boxes of takeout."
+  },
+  "Doll seat": {
+    "name": "Doll seat",
+    "city": "Chicago",
+    "when": "American Girl café, Chicago",
+    "tale": "My first American Girl doll was a present for my 6th birthday. My parents woke me up early for a breakfast reservation at the café, and I got to bring my doll."
+  },
+  "New York park bench": {
+    "name": "World’s Fair bench",
+    "city": "New York",
+    "when": "Tompkins Square Park, New York",
+    "tale": "In college and as a new grad, I often sat here in spring and fall to people-watch. A friend and I devoured bacon, egg and cheese bagels on this bench."
+  },
+  "Subway bench": {
+    "name": "Subway bucket seats",
+    "city": "New York",
+    "when": "1 train, New York",
+    "tale": "I read on long train rides, or squeezed into a corner seat with a friend. We rode to a friend’s place for Thanksgiving, or to a concert at Barclays."
+  },
+  "Diner booth": {
+    "name": "Diner booth",
+    "city": "New York",
+    "when": "Diner 24, New York",
+    "tale": "It was 11pm. The menu was so large that I was overwhelmed with choice."
+  },
+  "Backless bench": {
+    "name": "Backless park bench",
+    "city": "New York",
+    "when": "Queensbridge Park, New York",
+    "tale": "This bench at Queensbridge Park reminds me of softball. For the past few years, I’ve been playing in a recreational league with friends."
+  }
+}
+</script>
+<!-- ═════════ LOOK: the font, its size and the page colors ═════════ -->
+<style>
+:root{
+  --font:"Geist","Helvetica Neue",Helvetica,Arial,sans-serif;       /* titles, descriptions and controls. Your site's font can go first */
+  --type:1;           /* their size */
+  --bg:#edebe3;       /* page */
+  --ink:#1a1a1a;      /* titles and descriptions */
+  --soft:#5c5a54;     /* places and controls */
+}
+</style>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 calc(16px*var(--type))/1.4 var(--font);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;mix-blend-mode:multiply;touch-action:none;cursor:default}
+#stage.over{cursor:pointer}#stage.held{cursor:grab}#stage.held:active{cursor:grabbing}
+.bar{position:fixed;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px 16px;padding:12px clamp(12px,2.4vw,32px);pointer-events:none}
+.bar>*{pointer-events:auto}
+.top{top:0;align-items:flex-start}.low{bottom:0;flex-wrap:wrap}
+#cap{margin:0;pointer-events:none;max-width:min(420px,48vw);background:var(--bg);padding:6px 10px;border-radius:4px;margin-left:-10px}#cap b{font-weight:500;display:block;font-size:calc(22px*var(--type));line-height:1.2;letter-spacing:-.015em}#cap span{color:var(--soft);font-size:calc(15px*var(--type))}
+.set{display:flex;background:var(--bg);border-radius:4px}
+.set button{flex:none;min-height:44px;padding:0 11px;color:var(--soft);white-space:nowrap}
+.set [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.low{transition:opacity .5s .6s}.low[hidden]{display:flex;visibility:hidden;opacity:0;transition:none}
+ #tale{position:fixed;left:clamp(12px,2.4vw,32px);top:62px;width:min(304px,26vw);opacity:0;pointer-events:none}
+#tale p{margin:0;white-space:pre-wrap;overflow-wrap:break-word}#when{color:var(--soft);font-size:calc(15px*var(--type));margin-bottom:10px!important}#words{font-size:calc(19px*var(--type));line-height:1.42;text-wrap:pretty;max-height:calc(100vh - 270px);overflow:auto}
+#tale [data-hint]:empty::before{content:attr(data-hint);color:#8b877d}
+/* words print the way the chairs do: three inks out of register that slide together */
+#tale.in{opacity:1;pointer-events:auto;transition:opacity .5s 1s;animation:lock 1.1s 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lock{from{text-shadow:-9px 3px 0 #ff1f8a99,10px -3px 0 #00a9e899;color:transparent}60%{color:transparent}to{text-shadow:0 0 0 transparent}}
+.pen #cap{pointer-events:auto}.pen #tale p,.pen #nom{outline:1.5px dashed #a9a598;outline-offset:6px;border-radius:2px;min-height:1.4em;cursor:text}.pen #words{min-height:5.6em}
+/* the introduction: there while the first chair waits, gone once you take hold of it */
+#intro{position:fixed;left:clamp(12px,2.4vw,32px);top:26px;width:min(304px,26vw);font-size:calc(19px*var(--type));line-height:1.42;text-wrap:pretty;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#intro.on{opacity:1;visibility:visible;transition:opacity .6s}#intro p{margin:0 0 .75em}
+#cities[hidden]{display:none}#cities button{color:var(--soft)}#cities button[aria-pressed=true]{color:var(--ink)}
+#bring{position:fixed;left:-999px;bottom:20px;background:var(--bg);padding:12px}#bring:focus-visible{left:20px}
+.nav{transition:opacity .25s}.nav[hidden]{display:flex;visibility:hidden;opacity:0}.nav button{color:var(--ink)}
+.eye{bottom:48px;transition:opacity .25s}.eye[hidden]{display:flex;visibility:hidden;opacity:0}
+/* room for notches and the home bar */
+.top{padding-top:max(12px,env(safe-area-inset-top))}.low{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.bar{padding-left:max(clamp(12px,2.4vw,32px),env(safe-area-inset-left));padding-right:max(clamp(12px,2.4vw,32px),env(safe-area-inset-right))}
+#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.set{scrollbar-width:none}.set::-webkit-scrollbar{display:none}
+/* tall screens: words above, seat in the middle, controls by the thumb */
+@media(max-aspect-ratio:23/20){
+ .bar{padding-left:16px;padding-right:16px}#cap{max-width:66vw}#cap b{font-size:calc(22px*var(--type))}
+ .nav button{padding:0 10px}#back{margin-right:-10px}
+ #intro{left:16px;width:min(340px,calc(100vw - 32px));top:max(18px,env(safe-area-inset-top));font-size:calc(17px*var(--type))}
+ #tale{left:16px;width:min(340px,calc(100vw - 32px));top:calc(max(12px,env(safe-area-inset-top)) + var(--cap,46px) + 2px)}.pen #back{display:none}.pen #cap{max-width:48vw}#words{font-size:calc(17px*var(--type));max-height:34vh;-webkit-overflow-scrolling:touch}#when{margin-bottom:6px!important}
+ .low{padding-top:0;justify-content:center;flex-wrap:nowrap}#ways{overflow-x:auto;max-width:100%}#ways button{padding:0 7px;font-size:calc(15px*var(--type))}.low{padding-left:8px;padding-right:8px}
+ .eye{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px);padding-top:0;padding-bottom:0;justify-content:center}
+ .eye #views{overflow-x:auto;max-width:100%;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}#views button{font-size:calc(15px*var(--type));padding:0 9px}#v6{order:-1}#v5{margin-right:36px}
+ #prev,#nxt,#calm{position:fixed;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px);background:var(--bg);border-radius:4px}#prev{left:7px}#nxt{right:7px}#calm{left:50%;translate:-50% 0;font-size:calc(15px*var(--type))}
+ #stash{position:fixed;top:max(12px,env(safe-area-inset-top));right:6px;background:var(--bg);border-radius:4px}.focus #stash{display:none}
+}
+/* a phone on its side: one thin row of controls */
+@media(max-height:500px) and (min-aspect-ratio:23/20){
+ .bar{padding-top:6px;padding-bottom:6px}.top{padding-top:max(6px,env(safe-area-inset-top))}.low{padding-bottom:max(4px,env(safe-area-inset-bottom));flex-wrap:nowrap}
+ .set button{font-size:calc(15px*var(--type));padding:0 9px}#cap b{font-size:calc(20px*var(--type))}
+ #intro{top:14px;left:max(16px,env(safe-area-inset-left));width:29vw;font-size:calc(15px*var(--type))}
+ #tale{top:48px;left:max(16px,env(safe-area-inset-left));width:29vw}#words{font-size:calc(15px*var(--type));max-height:calc(100vh - 190px)}#when{font-size:calc(14px*var(--type));margin-bottom:4px!important}
+ .eye{bottom:calc(max(4px,env(safe-area-inset-bottom)) + 44px);padding-top:0;padding-bottom:0}#views{overflow-x:auto}.focus #stash{display:none}
+}
+@media(max-width:374px){#ways{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}}
+/* one focus style and one camera: their rows go. Dragging still turns the seat by hand */
+.solo #views{display:none}.solo .eye{justify-content:flex-end}
+.solo #ways{display:none}.solo .low{justify-content:space-between}.solo .eye{bottom:0}.solo:not(.focus) .eye{visibility:hidden}.solo.focus #stash{display:none}
+@media(max-aspect-ratio:23/20){.solo .low{justify-content:center}#cities button{padding:0 8px;font-size:calc(15px*var(--type))}.solo .eye{bottom:max(12px,env(safe-area-inset-bottom))}.solo #prev,.solo #nxt,.solo #calm{bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(max-height:500px) and (min-aspect-ratio:23/20){.solo .eye{bottom:max(4px,env(safe-area-inset-bottom))}}
+@media(max-width:350px){#intro{font-size:calc(15px*var(--type));line-height:1.36}#cities{gap:0}#cities button{padding:0 5px;font-size:calc(13px*var(--type))}#cap b{font-size:calc(20px*var(--type))}#words{font-size:calc(15px*var(--type))}#calm{display:none}}
+</style>
+</head><body>
+<canvas id="stage" role="img" aria-label="A collage of floating chairs"></canvas>
+<div class="bar top"><p id="cap" aria-live="polite"></p><div class="set nav" id="nav" hidden><button id="write">Write</button><button id="copy" hidden>Copy all text</button><button id="prev" aria-label="Previous chair">Previous</button><button id="nxt" aria-label="Next chair">Next</button><button id="back">Back</button></div></div>
+<div id="intro"></div>
+<div id="tale"><p id="when" data-hint="Where is it?"></p><p id="words" data-hint="What does this seat have to do with your life?"></p></div>
+<div class="bar eye" id="eye" hidden><div class="set" id="views" role="group" aria-label="Camera"></div><div class="set"><button id="calm" style="color:var(--ink)"></button></div></div>
+<button id="bring">Bring the chairs in</button>
+<div class="bar low" id="low" hidden><div class="set" id="cities" role="group" aria-label="Cities"></div><div class="set" id="ways" role="group" aria-label="How a chair comes into focus"></div><div class="set"><button id="stash">Start again</button></div></div>
+<script>!function(e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define([],e):("undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:this).earcut=e()}(function(){return function r(x,i,u){function f(n,e){if(!i[n]){if(!x[n]){var t="function"==typeof require&&require;if(!e&&t)return t(n,!0);if(o)return o(n,!0);throw(e=new Error("Cannot find module '"+n+"'")).code="MODULE_NOT_FOUND",e}t=i[n]={exports:{}},x[n][0].call(t.exports,function(e){return f(x[n][1][e]||e)},t,t.exports,r,x,i,u)}return i[n].exports}for(var o="function"==typeof require&&require,e=0;e<u.length;e++)f(u[e]);return f}({1:[function(e,n,t){"use strict";function r(e,n,t){t=t||2;var r,x,i,u,f,o=n&&n.length,v=o?n[0]*t:e.length,p=s(e,0,v,t,!0),y=[];if(p&&p.next!==p.prev){if(o&&(p=function(e,n,t,r){var x,i,u,f,o=[];for(x=0,i=n.length;x<i;x++)f=n[x]*r,u=x<i-1?n[x+1]*r:e.length,(f=s(e,f,u,r,!1))===f.next&&(f.steiner=!0),o.push(function(e){var n=e,t=e;for(;(n.x<t.x||n.x===t.x&&n.y<t.y)&&(t=n),n=n.next,n!==e;);return t}(f));for(o.sort(c),x=0;x<o.length;x++)t=function(e,n){var t=function(e,n){var t,r=n,x=e.x,i=e.y,u=-1/0;do{if(i<=r.y&&i>=r.next.y&&r.next.y!==r.y){var f=r.x+(i-r.y)*(r.next.x-r.x)/(r.next.y-r.y);if(f<=x&&u<f&&(u=f,t=r.x<r.next.x?r:r.next,f===x))return t}}while(r=r.next,r!==n);if(!t)return null;var o,v=t,p=t.x,y=t.y,a=1/0;r=t;for(;x>=r.x&&r.x>=p&&x!==r.x&&D(i<y?x:u,i,p,y,i<y?u:x,i,r.x,r.y)&&(o=Math.abs(i-r.y)/(x-r.x),_(r,e)&&(o<a||o===a&&(r.x>t.x||r.x===t.x&&function(e,n){return E(e.prev,e,n.prev)<0&&E(n.next,e,e.next)<0}(t,r)))&&(t=r,a=o)),r=r.next,r!==v;);return t}(e,n);if(!t)return n;n=j(t,e);return q(n,n.next),q(t,t.next)}(o[x],t);return t}(e,n,p,t)),e.length>80*t){for(var a=r=e[0],l=x=e[1],h=t;h<v;h+=t)(i=e[h])<a&&(a=i),(u=e[h+1])<l&&(l=u),r<i&&(r=i),x<u&&(x=u);f=0!==(f=Math.max(r-a,x-l))?32767/f:0}O(p,y,t,a,l,f,0)}return y}function s(e,n,t,r,x){var i,u;if(x===0<d(e,n,t,r))for(i=n;i<t;i+=r)u=f(i,e[i],e[i+1],u);else for(i=t-r;n<=i;i-=r)u=f(i,e[i],e[i+1],u);return u&&N(u,u.next)&&(C(u),u=u.next),u}function q(e,n){if(!e)return e;n=n||e;var t,r=e;do{if(t=!1,r.steiner||!N(r,r.next)&&0!==E(r.prev,r,r.next))r=r.next;else{if(C(r),(r=n=r.prev)===r.next)break;t=!0}}while(t||r!==n);return n}function O(e,n,t,r,x,i,u){if(e){if(!u&&i){for(var f=e,o=r,v=x,p=i,y=f;0===y.z&&(y.z=k(y.x,y.y,o,v,p)),y.prevZ=y.prev,y.nextZ=y.next,(y=y.next)!==f;);y.prevZ.nextZ=null,y.prevZ=null;var a,l,h,s,c,d,Z,g,w=y,M=1;do{for(l=w,c=w=null,d=0;l;){for(d++,h=l,a=Z=0;a<M&&(Z++,h=h.nextZ);a++);for(g=M;0<Z||0<g&&h;)0!==Z&&(0===g||!h||l.z<=h.z)?(l=(s=l).nextZ,Z--):(h=(s=h).nextZ,g--),c?c.nextZ=s:w=s,s.prevZ=c,c=s;l=h}}while(c.nextZ=null,M*=2,1<d)}for(var b,m,z=e;e.prev!==e.next;)if(b=e.prev,m=e.next,i?function(e,n,t,r){var x=e.prev,i=e,u=e.next;if(0<=E(x,i,u))return;var f=x.x,o=i.x,v=u.x,p=x.y,y=i.y,a=u.y,l=f<o?f<v?f:v:o<v?o:v,h=p<y?p<a?p:a:y<a?y:a,s=o<f?v<f?f:v:v<o?o:v,c=y<p?a<p?p:a:a<y?y:a,d=k(l,h,n,t,r),Z=k(s,c,n,t,r),g=e.prevZ,w=e.nextZ;for(;g&&g.z>=d&&w&&w.z<=Z;){if(g.x>=l&&g.x<=s&&g.y>=h&&g.y<=c&&g!==x&&g!==u&&D(f,p,o,y,v,a,g.x,g.y)&&0<=E(g.prev,g,g.next))return;if(g=g.prevZ,w.x>=l&&w.x<=s&&w.y>=h&&w.y<=c&&w!==x&&w!==u&&D(f,p,o,y,v,a,w.x,w.y)&&0<=E(w.prev,w,w.next))return;w=w.nextZ}for(;g&&g.z>=d;){if(g.x>=l&&g.x<=s&&g.y>=h&&g.y<=c&&g!==x&&g!==u&&D(f,p,o,y,v,a,g.x,g.y)&&0<=E(g.prev,g,g.next))return;g=g.prevZ}for(;w&&w.z<=Z;){if(w.x>=l&&w.x<=s&&w.y>=h&&w.y<=c&&w!==x&&w!==u&&D(f,p,o,y,v,a,w.x,w.y)&&0<=E(w.prev,w,w.next))return;w=w.nextZ}return 1}(e,r,x,i):function(e){var n=e.prev,t=e,e=e.next;if(0<=E(n,t,e))return;var r=n.x,x=t.x,i=e.x,u=n.y,f=t.y,o=e.y,v=r<x?r<i?r:i:x<i?x:i,p=u<f?u<o?u:o:f<o?f:o,y=x<r?i<r?r:i:i<x?x:i,a=f<u?o<u?u:o:o<f?f:o,l=e.next;for(;l!==n;){if(l.x>=v&&l.x<=y&&l.y>=p&&l.y<=a&&D(r,u,x,f,i,o,l.x,l.y)&&0<=E(l.prev,l,l.next))return;l=l.next}return 1}(e))n.push(b.i/t|0),n.push(e.i/t|0),n.push(m.i/t|0),C(e),e=m.next,z=m.next;else if((e=m)===z){u?1===u?O(e=function(e,n,t){var r=e;do{var x=r.prev,i=r.next.next}while(!N(x,i)&&U(x,r,r.next,i)&&_(x,i)&&_(i,x)&&(n.push(x.i/t|0),n.push(r.i/t|0),n.push(i.i/t|0),C(r),C(r.next),r=e=i),r=r.next,r!==e);return q(r)}(q(e),n,t),n,t,r,x,i,2):2===u&&function(e,n,t,r,x,i){var u=e;do{for(var f,o=u.next.next;o!==u.prev;){if(u.i!==o.i&&function(e,n){return e.next.i!==n.i&&e.prev.i!==n.i&&!function(e,n){var t=e;do{if(t.i!==e.i&&t.next.i!==e.i&&t.i!==n.i&&t.next.i!==n.i&&U(t,t.next,e,n))return 1}while(t=t.next,t!==e);return}(e,n)&&(_(e,n)&&_(n,e)&&function(e,n){var t=e,r=!1,x=(e.x+n.x)/2,i=(e.y+n.y)/2;for(;t.y>i!=t.next.y>i&&t.next.y!==t.y&&x<(t.next.x-t.x)*(i-t.y)/(t.next.y-t.y)+t.x&&(r=!r),t=t.next,t!==e;);return r}(e,n)&&(E(e.prev,e,n.prev)||E(e,n.prev,n))||N(e,n)&&0<E(e.prev,e,e.next)&&0<E(n.prev,n,n.next))}(u,o))return f=j(u,o),u=q(u,u.next),f=q(f,f.next),O(u,n,t,r,x,i,0),O(f,n,t,r,x,i,0);o=o.next}}while(u=u.next,u!==e)}(e,n,t,r,x,i):O(q(e),n,t,r,x,i,1);break}}}function c(e,n){return e.x-n.x}function k(e,n,t,r,x){return(e=1431655765&((e=858993459&((e=252645135&((e=16711935&((e=(e-t)*x|0)|e<<8))|e<<4))|e<<2))|e<<1))|(n=1431655765&((n=858993459&((n=252645135&((n=16711935&((n=(n-r)*x|0)|n<<8))|n<<4))|n<<2))|n<<1))<<1}function D(e,n,t,r,x,i,u,f){return(e-u)*(i-f)<=(x-u)*(n-f)&&(t-u)*(n-f)<=(e-u)*(r-f)&&(x-u)*(r-f)<=(t-u)*(i-f)}function E(e,n,t){return(n.y-e.y)*(t.x-n.x)-(n.x-e.x)*(t.y-n.y)}function N(e,n){return e.x===n.x&&e.y===n.y}function U(e,n,t,r){var x=v(E(e,n,t)),i=v(E(e,n,r)),u=v(E(t,r,e)),f=v(E(t,r,n));return x!==i&&u!==f||(0===x&&o(e,t,n)||(0===i&&o(e,r,n)||(0===u&&o(t,e,r)||!(0!==f||!o(t,n,r)))))}function o(e,n,t){return n.x<=Math.max(e.x,t.x)&&n.x>=Math.min(e.x,t.x)&&n.y<=Math.max(e.y,t.y)&&n.y>=Math.min(e.y,t.y)}function v(e){return 0<e?1:e<0?-1:0}function _(e,n){return E(e.prev,e,e.next)<0?0<=E(e,n,e.next)&&0<=E(e,e.prev,n):E(e,n,e.prev)<0||E(e,e.next,n)<0}function j(e,n){var t=new u(e.i,e.x,e.y),r=new u(n.i,n.x,n.y),x=e.next,i=n.prev;return(e.next=n).prev=e,(t.next=x).prev=t,(r.next=t).prev=r,(i.next=r).prev=i,r}function f(e,n,t,r){e=new u(e,n,t);return r?(e.next=r.next,(e.prev=r).next.prev=e,r.next=e):(e.prev=e).next=e,e}function C(e){e.next.prev=e.prev,e.prev.next=e.next,e.prevZ&&(e.prevZ.nextZ=e.nextZ),e.nextZ&&(e.nextZ.prevZ=e.prevZ)}function u(e,n,t){this.i=e,this.x=n,this.y=t,this.prev=null,this.next=null,this.z=0,this.prevZ=null,this.nextZ=null,this.steiner=!1}function d(e,n,t,r){for(var x=0,i=n,u=t-r;i<t;i+=r)x+=(e[u]-e[i])*(e[i+1]+e[u+1]),u=i;return x}n.exports=r,(n.exports.default=r).deviation=function(e,n,t,r){var x=n&&n.length,i=x?n[0]*t:e.length,u=Math.abs(d(e,0,i,t));if(x)for(var f=0,o=n.length;f<o;f++){var v=n[f]*t,p=f<o-1?n[f+1]*t:e.length;u-=Math.abs(d(e,v,p,t))}for(var y=0,f=0;f<r.length;f+=3){var a=r[f]*t,l=r[f+1]*t,h=r[f+2]*t;y+=Math.abs((e[a]-e[h])*(e[1+l]-e[1+a])-(e[a]-e[l])*(e[1+h]-e[1+a]))}return 0===u&&0===y?0:Math.abs((y-u)/u)},r.flatten=function(e){for(var n=e[0][0].length,t={vertices:[],holes:[],dimensions:n},r=0,x=0;x<e.length;x++){for(var i=0;i<e[x].length;i++)for(var u=0;u<n;u++)t.vertices.push(e[x][i][u]);0<x&&(r+=e[x-1].length,t.holes.push(r))}return t}},{}]},{},[1])(1)});
+</script>
+<script>
+{
+// ───────── 1. INKS: a drawer of six. Darks only ever come from overlap ─────────
+const INK=[['Yellow','#ffdf00'],['Pink','#ff1f8a'],['Red','#f0281e'],['Cyan','#00a9e8'],['Green','#0ba35a'],['Blue','#2727cf']];
+const Y=0,P=1,R=2,C=3,G=4,B=5;
+// light: laid on lit planes; body; shade: planes turned away; frame + its shade
+const SETS=[
+  {light:Y,body:P,shade:B,frame:C,fa:.45},
+  {body:R,shade:B,frame:B},
+  {light:Y,body:G,shade:B,frame:P},
+  {body:Y,shade:R,frame:C,under:B},
+  {light:P,body:C,shade:B,frame:R},
+  {light:Y,body:R,shade:G,frame:G,fa:.5},
+  // moulded plastic is one colour, so its inks follow the sun: light = bleached, body = full colour, shade = deep
+  {light:P,body:R,shade:B,la:.42},
+  {light:Y,body:G,shade:B},
+  {light:C,body:B,shade:R},
+  {light:Y,body:P,shade:R},
+  {light:Y,body:C,shade:B},
+  {light:Y,body:R,shade:G},
+  // seats with several materials. tint: an even half-tone over the body; stain: the same over the frame; top: legs or table
+  {body:Y,tint:R,shade:B,frame:R,stain:B,top:C,solid:1,fill:.2,hot:.84},      // 12 orange laminate, dark wood
+  {tint:Y,shade:C,frame:R,stain:G,top:B,solid:1,fill:.2,hot:.84,cast:B},             // 13 cream laminate, red wood
+  {light:P,body:R,shade:B,frame:B,stain:R,la:.42},    // 14 hawker stool
+  {light:Y,body:P,shade:B,frame:G},                   // 15 the same stool, other inks
+  {light:P,body:R,shade:B,frame:B,stain:R,top:G,la:.42,hot:.8}, // 16 stools and green table
+  {body:C,tint:P,shade:B,frame:B,top:R,solid:1,fill:.2,hot:.84},             // 17 booth, other inks
+  {body:Y,shade:R,frame:Y,stain:R,under:B,top:B,over:R,solid:1,fill:.06,cast:B},  // 18 rattan: honey cane, dark bindings
+  {body:Y,shade:G,frame:P,stain:Y,under:B,top:B,solid:1,fill:.06,cast:B},        // 19 rattan, other inks
+  {body:R,tint:G,shade:B,frame:R,stain:G,under:B,ti:.8,si:.8,solid:1,fill:.1,hot:.74},  // 20 brown wood: green over red
+  {body:C,shade:B,frame:C,under:B,ba:.8,fa:.42,solid:1,fill:.12,hot:.92},  // 21 smooth slabs, paler concrete
+  {light:Y,body:R,shade:B,la:.6},  // 22 sunlit vermilion plastic
+  {body:C,tint:G,ti:.44,shade:B,frame:R,stain:G,si:.72,under:B,top:B,ta:.34,solid:1,fill:.16,hot:.86,cast:B},  // 23 teal vinyl, walnut, chrome
+  {light:Y,la:.55,body:G,shade:B,frame:B,stain:R,si:.8,solid:1,fill:.06,hot:.74},
+  {body:Y,tint:R,ti:.3,shade:P,top:R,over:Y,frame:B,fa:.3,solid:1,fill:.1,hot:.9},  // 25 amber, red and orange buckets in a grey shell
+  {body:B,ba:.62,frame:B,fa:.8,top:R,solid:1,fill:0,hot:1.3,cast:B},  // 26 brushed steel, red priority pads
+  {body:R,tint:G,ti:.8,shade:B,frame:Y,stain:R,si:.55,top:G,over:B,solid:1,fill:.16,hot:.86,cast:B},  // 27 varnished timber, cane, green iron
+  {frame:B,stain:R,si:1.5,under:G,pa:.3,solid:1,fill:.1,hot:.7,cast:B},  // 28 black stripes, made from blue, red and green, on bare paper. The rails match
+  {body:G,tint:B,ti:.95,shade:B,frame:B,fa:.5,under:C,top:Y,label:R,leather:1,solid:1,fill:.14,hot:.85,cast:B}];  // 29 dark green timber, pale concrete, a brown mitt and a yellow ball
+// 24 park-green timber, black iron
+// the collage: [seat, ink set]
+// 0 market stool, 1 garden armchair, 2 plastic chair, 3 booth, 4 back-to-back booth, 5 hawker stool, 6 stools and table, 7 rattan chair, 8 wooden dining chair, 9 seaside bench, 10 round plastic stool, 11 diner booth, 12 New York park bench, 13 subway bench
+// the lone market and hawker stools (0, 5) the wooden dining chair (8) and the MTR bench (14) are out of the collage. Each seat appears once. The first ten stand in the outer ring, the last two near the middle
+// ───────── YOUR WORDS: one entry per kind of seat. name = its title, when = a place or a date, tale = what it has to do with your life ─────────
+const STORIES=(()=>{try{return JSON.parse(document.getElementById('words-to-edit').textContent)}catch(e){console.error('The words at the top of this file have a typo, usually a missing comma or quote mark.',e);return{}}})();
+const PICKER=false;                                               // focus is always Part the crowd on the turntable. true brings back the other styles and camera angles, for trying things out
+const WRITING=new URLSearchParams(location.search).has('edit');   // open this file with ?edit on the end of its address to get the Write button
+const CAST=[[2,6],[3,12],[7,18],[6,16],[9,21],[11,23],[12,24],[13,25],[16,28],[17,29],[10,22],[15,27]],OUT=10;
+const STYLE={fps:14,quick:28,ms:1500,cell:7.6,
+  lag:.075,                                                       // each ink sets off this much later than the last
+  angle:[0,75,45,15,60,30],
+  shift:[[2,3],[-3,-2],[1,-3],[4.5,-2.5],[-4,2],[-2,4]],          // resting misregistration, px
+  drift:[[-1,.7,0],[.9,.8,0],[-.2,-1,0],[1,-.4,0],[-1,-.5,0],[.3,.2,0]]}; // which way inks separate on hover
+const rad=d=>d*Math.PI/180,FRAME='frame',STEEL=FRAME,WOOD=FRAME,cut=earcut.default||earcut;
+// ───────── 2. MESH: measurements in cm become real 3D surfaces ─────────
+let mesh;const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1));
+let pid=0,SD=0;const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+// vertex: position, normal, along the brush, across it, part id, print order
+const put=(frame,id,p,n,al,ac,sd=SD)=>{(mesh[frame]?mesh[frame]:frame==='top'?mesh.t:frame?mesh.f:mesh.b).push(...p,...n,al,ac,id,mesh.n,sd)};
+const quad=(fr,id,a,b,c,d,na,nb,nc,nd,w)=>{for(const[p,n,al,ac]of[[a,na,0,0],[b,nb,0,w],[c,nc,1,w],[a,na,0,0],[c,nc,1,w],[d,nd,1,0]])put(fr,id,p,n,al,ac)};
+const box=(a,b,w,h,o={})=>{const d=unit(sub(b,a)),ref=Math.abs(d[1])>.8?[0,0,1]:[0,1,0],s=unit(cross(ref,d)),u=unit(cross(d,s)),q=(c,W,H)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>add(c,add(mul(s,i*W/2),mul(u,j*H/2)))),A=q(a,w,h),Z=q(b,o.w2||w,o.h2||h);
+  mesh.n++;[A,Z,...[0,1,2,3].map(i=>[A[i],A[(i+1)%4],Z[(i+1)%4],Z[i]])].forEach(F=>{const n=unit(cross(sub(F[1],F[0]),sub(F[3],F[0])));quad(o.color,++pid,...F,n,n,n,n,w/40)});return[]};
+const tube=(P,r,o={})=>{mesh.n++;const id=++pid,M=10,ring=P.map((p,i)=>{const t=unit(sub(P[Math.min(P.length-1,i+1)],P[Math.max(0,i-1)])),s=unit(cross(Math.abs(t[0])>.8?[0,1,0]:[1,0,0],t)),u=cross(t,s);return Array.from({length:M+1},(_,k)=>add(mul(s,Math.cos(k/M*6.2832)),mul(u,Math.sin(k/M*6.2832))))});
+  for(let i=0;i<P.length-1;i++)for(let k=0;k<M;k++){const v=(i,k)=>[add(P[i],mul(ring[i][k],r)),ring[i][k],i/(P.length-1),k/M*.25];const a=v(i,k),b=v(i,k+1),c=v(i+1,k+1),d=v(i+1,k);for(const x of[a,b,c,a,c,d])put(o.color,id,...x)}
+  for(const[i,s]of[[0,-1],[P.length-1,1]]){const t=mul(unit(sub(P[Math.min(P.length-1,i+1)],P[Math.max(0,i-1)])),s);for(let k=0;k<M;k++)for(const q of[P[i],add(P[i],mul(ring[i][k],r)),add(P[i],mul(ring[i][k+1],r))])put(o.color,id,q,t,s>0?1:0,0)}return[]};
+const sheet=(f,L,t,o={})=>{mesh.n++;const loops=[...L,...(o.holes||[])],flat=loops.flat(),holes=[];loops.reduce((s,l)=>{if(s)holes.push(s);return s+l.length},0);
+  const us=L[0].map(p=>p[0]),vs=L[0].map(p=>p[1]),u0=Math.min(...us),v0=Math.min(...vs),U=Math.max(...us)-u0,V=Math.max(...vs)-v0,along=o.dir?o.dir==='u':U>V,id=++pid,back=++pid,e=.01;
+  const wide=Math.hypot(...sub(f(along?u0+U/2:u0,along?v0:v0+V/2),f(along?u0+U/2:u0+U,along?v0+V:v0+V/2)))/40;
+  const v=q=>{const p=f(...q),n=unit(cross(sub(f(q[0]+e*U,q[1]),p),sub(f(q[0],q[1]+e*V),p))),a=(q[0]-u0)/U,b=(q[1]-v0)/V;return{p,n,al:along?a:b,ac:(along?b:a)*wide}},LN=o.weave?Math.hypot(...sub(f(along?u0:u0+U/2,along?v0+V/2:v0),f(along?u0+U:u0+U/2,along?v0+V/2:v0+V)))/40:1,sd=o.weave?2:SD;
+  // triangulate the outline and its holes, then keep halving long edges so the sheet can bend
+  const tri=(a,b,c,d)=>{const[A,B,C]=[a,b,c].map(q=>f(...q)),l=[[A,B],[B,C],[C,A]].map(([x,y])=>Math.hypot(...sub(x,y))),m=Math.max(...l),i=l.indexOf(m);
+    if(m>7&&d<9){const T=[a,b,c],x=T[i],y=T[(i+1)%3],z=T[(i+2)%3],h=[(x[0]+y[0])/2,(x[1]+y[1])/2];tri(x,h,z,d+1);tri(h,y,z,d+1);return}
+    for(const q of[a,b,c]){const w=v(q);put(o.color,id,w.p,w.n,w.al*LN,w.ac,sd)}for(const q of[a,b,c]){const w=v(q);put(o.color,back,add(w.p,t),w.n,w.al*LN,w.ac,sd)}};
+  const I=cut(flat.flat(),holes);for(let i=0;i<I.length;i+=3)tri(flat[I[i]],flat[I[i+1]],flat[I[i+2]],0);
+  for(const l of loops){const s=++pid;l.forEach((q,i)=>{const r=l[(i+1)%l.length],a=f(...q),b=f(...r),n=unit(cross(sub(b,a),t));quad(o.color,s,a,b,add(b,t),add(a,t),n,n,n,n,.05)})}return[]};
+// loft: a grid stretched over any curved surface f(u,v), with thickness. Used for moulded plastic
+const loft=(f,nu,nv,t,rim=1,catches=0,col=0)=>{mesh.n++;const id=++pid,bk=++pid,e=.004,wide=Math.hypot(...sub(f(.5,0),f(.5,1)))/40,V=(i,j)=>{const u=i/nu,v=j/nv,p=f(u,v),u1=u>.5?u-e:u+e,v1=v>.5?v-e:v+e;let n=unit(cross(mul(sub(f(u1,v),p),u>.5?-1:1),mul(sub(f(u,v1),p),v>.5?-1:1)));return{p,n,u,v,b:add(p,t(u,v))}},g=[];
+  for(let i=0;i<=nu;i++)g.push(Array.from({length:nv+1},(_,j)=>V(i,j)));const from=mesh.b.length;
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)for(const q of[g[i][j],g[i+1][j],g[i+1][j+1],g[i][j],g[i+1][j+1],g[i][j+1]])put(col,id,q.p,q.n,q.u,q.v*wide);
+  if(catches)mesh.shadow=[from,mesh.b.length];
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)for(const q of[g[i][j],g[i+1][j],g[i+1][j+1],g[i][j],g[i+1][j+1],g[i][j+1]])put(col,bk,q.b,q.n,q.u,q.v*wide);
+  const edge=(a,b)=>{if(Math.hypot(...sub(a.p,a.b))<.01)return;const n=unit(cross(sub(b.p,a.p),sub(a.b,a.p)));quad(col,id,a.p,b.p,b.b,a.b,n,n,n,n,.05)};for(let i=0;i<nu;i++){edge(g[i][0],g[i+1][0]);edge(g[i][nv],g[i+1][nv])}for(let j=0;j<nv;j++){edge(g[0][j],g[0][j+1]);edge(g[nu][j],g[nu][j+1])}};
+// sunlight through the back and arms: for each point of the seat, is anything between it and the sun?
+const STRIDE=11,castShadow=(m,L)=>{if(!m.shadow)return;const T=[],D=m.b,[a,b]=m.shadow;for(let i=0;i<D.length;i+=33){if(i>=a&&i<b+(b-a))continue;const A=[D[i],D[i+1],D[i+2]],B=[D[i+11],D[i+12],D[i+13]],C=[D[i+22],D[i+23],D[i+24]];if(Math.max(A[1],B[1],C[1])<41)continue;T.push([A,sub(B,A),sub(C,A)])}const memo={};
+  for(let i=a;i<b;i+=11){const key=D[i].toFixed(2)+D[i+2].toFixed(2);if(memo[key]==null){const o=[D[i],D[i+1]+.6,D[i+2]];memo[key]=0;for(const[A,e,f]of T){const h=cross(L,f),k=e[0]*h[0]+e[1]*h[1]+e[2]*h[2];if(Math.abs(k)<1e-6)continue;const s=sub(o,A),u=(s[0]*h[0]+s[1]*h[1]+s[2]*h[2])/k;if(u<0||u>1)continue;const q=cross(s,e),v=(L[0]*q[0]+L[1]*q[1]+L[2]*q[2])/k;if(v<0||u+v>1)continue;if((f[0]*q[0]+f[1]*q[1]+f[2]*q[2])/k>1.5){memo[key]=1;break}}}D[i+10]=memo[key]}};
+const spline=(pts,n=10,closed)=>{const o=[],N=pts.length,g=i=>closed?pts[(i+N)%N]:pts[Math.max(0,Math.min(N-1,i))];
+  for(let i=0;i<(closed?N:N-1);i++)for(let j=0;j<n;j++){const t=j/n,a=g(i-1),b=g(i),c=g(i+1),d=g(i+2);
+    o.push(b.map((_,k)=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
+  if(!closed)o.push(pts[N-1]);return o};
+const roundRect=(w,h,r,n=7)=>{const o=[];[[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]].forEach(([a,b,s])=>{for(let i=0;i<=n;i++){const t=rad(s+90*i/n);o.push([a*(w-r)+r*Math.cos(t),b*(h-r)+r*Math.sin(t)])}});return dense(o)};
+const dense=(l,step=1.6)=>{const o=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let j=0;j<n;j++)o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])});return o};
+
+
+
+const CHAIRS=[
+{name:'Market stool',parts:()=>{
+  const H=45,half=y=>19.5-5*y/H,side=(ax,s)=>(u,y)=>{const h=half(y);return ax?[s*h,y,u*h]:[u*h,y,s*h]};
+  const out=l=>{const o=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length];for(let j=0;j<12;j++)o.push([a[0]+(b[0]-a[0])*j/12,a[1]+(b[1]-a[1])*j/12])});return o};
+  const arch=[];for(let i=0;i<=20;i++){const t=Math.PI*i/20;arch.push([.6*Math.cos(t),27+9*Math.sin(t)])}
+  const L=[out([[-1,0],[-.7,0],[-.64,10],[.64,10],[.7,0],[1,0],[1,H],[-1,H]]),out([[-.6,14.5],[.6,14.5],...[...arch.slice(1,-1)],[-.6,27]].filter((p,i,a)=>1)) ];
+  L[1]=[[-.6,14.5],[0,14],[.6,14.5],...arch];
+  const top=[roundRect(16,16,3.2)],dabs=[],crease=[-1,1].map(e=>Array.from({length:9},(_,i)=>[e*.8,i*H/8]));for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)dabs.push(Array.from({length:14},(_,k)=>[i*5.4+1.6*Math.cos(k*.4488),j*5.4+1.6*Math.sin(k*.4488)]));
+  return[...sheet(side(0,-1),L,[0,0,2],{dim:.2,color:FRAME,tone:.42}),...sheet(side(1,1),L,[-2,0,0],{dim:.15,color:FRAME,tone:.42}),...sheet(side(1,-1),L,[2,0,0],{folds:crease}),...sheet(side(0,1),L,[0,0,-2],{folds:crease}),...sheet((u,v)=>[u,H+2.4,v],top,[0,-3.4,0],{holes:dabs,dir:'u'})]}},
+{name:'Garden armchair',parts:()=>{
+  const back=(u,v)=>[u,41+v*.96,-19-v*.27+u*u*.013],arm=s=>[
+    ...box([s*28,0,25],[s*26.5,63,19],6.4,5,{w2:6,h2:6,color:FRAME}),
+    ...sheet((u,v)=>{const k=v/40;return[s*(26.8-1.5*k*k)+u,64.5+7*k*k,21-v]},[dense([[-3.4,-3],[3.4,-3],[3.6,20],[2.6,41],[-2.6,41],[-3.6,20]])],[0,-3,0])];
+  const out=spline([[-20,0],[-21,9],[-25.5,22],[-25,35],[-15,46],[0,49.5],[15,46],[25,35],[25.5,22],[21,9],[20,0],[0,-1]],7,1);
+  const slot=a=>{const t=rad(a),d=[Math.sin(t),Math.cos(t)],n=[d[1],-d[0]],c=[d[0]*2,-17],r1=31,r2=60.5-Math.abs(a)*.27,P=(r,w)=>[c[0]+d[0]*r+n[0]*w,c[1]+d[1]*r+n[1]*w];return dense([P(r1,-1),P(r1,1),P(r2-1.2,2.5),P(r2,1.4),P(r2,-1.4),P(r2-1.2,-2.5)])};
+  return[...box([25,0,-29],[20,43,-18],5.6,4.4,{color:FRAME}),...box([-25,0,-29],[-20,43,-18],5.6,4.4,{color:FRAME}),
+    ...sheet(back,[out,...[-33,-22,-11,0,11,22,33].map(slot)],[0,.4,-2.6],{dir:'v'}),...arm(1),
+    ...sheet((u,v)=>[u,43-1.6*Math.cos(u/25*1.5)*Math.cos(v/24*1.4)-Math.max(0,v-17)**2*.05,v],[spline([[-20,-20],[0,-21],[20,-20],[24.5,-4],[24.5,16],[19,24],[0,26],[-19,24],[-24.5,16],[-24.5,-4]],8,1)],[0,-4,0]),...arm(-1)]}},
+{name:'Plastic chair',parts:()=>{
+  // one moulded ribbon: foot → front leg → elbow → arm → shoulder → back, then mirrored. Each station is [outer edge, crest, inner edge]
+  const half=[[[22.6,0,17.5],[23.6,0,25],[20,0,25.4]],[[23.8,18,15],[24.8,18,24],[19.6,18,24.6]],[[24.8,33,12.5],[25.7,33,23],[16.4,32,23.8]],[[25.2,41,11],[26,42,22],[18.6,41,22.6]],[[25.8,51,9.5],[26.3,52.5,20.5],[21.6,50.5,20.6]],[[26.6,57,7.5],[25.6,60.6,17.6],[21.6,57.4,16.6]],
+    [[27,60,-1],[25,63.2,3],[21.2,60.6,3]],[[26,64.6,-11.5],[23.6,67,-10],[19.8,62.4,-9]],[[21.4,72.6,-20],[19.8,70.6,-17.4],[16.6,63,-15]],[[13,77.4,-24.6],[12.4,73,-21],[10,65.8,-18.8]],[[5,78.7,-26],[4.8,74,-22.2],[4,66.8,-19.8]]];
+  const mir=half.map(s=>s.map(([x,y,z])=>[-x,y,z])).reverse(),top=[[[0,79,-26.2],[0,74.2,-22.4],[0,67,-20]]],all=[...half,...top,...mir],E=[0,1,2].map(k=>spline(all.map(s=>s[k]),8)),M=E[0].length-1;
+  const ribbon=(u,v)=>{const q=u*M,i=Math.min(M-1,q|0),f=q-i,[O,C,I]=E.map(e=>lerp(e[i],e[i+1],f)),K=C.map((c,k)=>2*c-(O[k]+I[k])/2);return O.map((o,k)=>(1-v)**2*o+2*v*(1-v)*K[k]+v*v*I[k])};
+  const inside=(u,v)=>{const a=ribbon(u,0),b=ribbon(u,1),c=ribbon(u,.5);return mul(unit(sub(mul(add(a,b),.5),c)),1.1)};
+  loft(ribbon,M,9,inside,2.2);
+  // slats bow back a little and flare where they melt into the band and the seat
+  const slat=(xt,xb,w)=>loft((u,v)=>{const fl=1+.55*Math.abs(2*u-1)**7;return[xt+(xb-xt)*u+(v-.5)*2*w*fl,68.5-u*29,-20.6+u*4.2-1.7*Math.sin(Math.PI*u)-((v-.5)*2)**2*.7]},16,4,()=>[0,0,-1.1],.6);
+  slat(-9.6,-10.8,2.6);slat(0,0,2);slat(9.6,10.8,2.6);
+  // seat: dished, sides turned up into the arms, front rolled over with a slight dip in the middle
+  loft((u,v)=>{const a=v*2-1,lip=Math.max(0,u-.84)/.16,w=(13.6+6.2*u)*(1-.22*(1-u)**9),z=-18.5+44*Math.min(u,.84)/.94+3.6*Math.sin(lip*1.57),y=40.4-2.2*Math.sin(Math.PI*Math.min(1,u*1.05))*(1-a*a)+1.7*a**6-(3.4+.9*(1-a*a))*(1-Math.cos(lip*1.57));return[a*w,y,z]},52,48,()=>[0,-1.6,0],1,1);
+  for(const s of[1,-1]){const leg=(u,v)=>{const c=[[lerp([15.6,38.6,-9.5],[19.4,0,-20.5],u),lerp([15.2,38.6,-17],[18.8,0,-27.5],u),lerp([10.4,38.6,-16.4],[14.8,0,-27],u)]][0],K=c[1].map((q,k)=>2*q-(c[0][k]+c[2][k])/2),p=c[0].map((o,k)=>(1-v)**2*o+2*v*(1-v)*K[k]+v*v*c[2][k]);return[p[0]*s,p[1],p[2]]};loft(leg,12,7,()=>[-.5*s,0,1.1],.7)}
+  return[]}},
+...[0,1].map(dbl=>({name:dbl?'Back-to-back booth':'Booth seat',parts:()=>{
+  // profiles are drawn side-on [z,y] and pushed 112 cm along the bench
+  const bar=(pts,c)=>sheet((z,y)=>[-56,y,z],[dense(pts,6)],[112,0,0],{color:c}),sides=dbl?[1,-1]:[1];
+  for(const s of sides){bar([[8*s,44],[47*s,44],[47*s,40],[31*s,35.5],[8*s,35.5]],FRAME);
+    sheet((x,z)=>[x,44.5,z*s],[roundRect(54,17.6,.6).map(([x,z])=>[x,z+28])],[0,-.6,0],{dir:'u'});
+    for(const x of[44,-44])tube([[x,0,39*s],[x,36,39*s]],2,{color:'top'});if(dbl)continue;for(const x of[44,-44])tube([[x,0,-4],[x,36,-4]],2,{color:'top'})}
+  if(dbl)for(const x of[44,-44])tube([[x,13,-39],[x,13,39]],1.4,{color:'top'});
+  bar([[-9.5,35.5],[9.5,35.5],[9.5,48],[3.4,101],[-3.4,101],[-9.5,48]],FRAME);
+  for(const s of[1,-1])sheet((x,h)=>[x,51+h,s*(9.9-h*.1155)],[roundRect(53.4,23.6,.6).map(([x,h])=>[x,h+23.6])],[0,0,-s*.6],{dir:'u'});
+  return[]}})),
+...(()=>{const lathe=(prof,c,ox=0,oz=0)=>{const P=spline(prof,5),n=P.length-1;loft((u,v)=>{const a=u*6.28318,q=Math.min(n-1e-6,Math.max(0,v*n)),i=q|0,[r,y]=lerp(P[i],P[i+1],q-i);return[ox+Math.cos(a)*r,y,oz+Math.sin(a)*r]},30,n,()=>[0,0,0],1,0,c)};
+  const stool=(x=0,z=0)=>{lathe([[7.5,0],[7.3,1],[4.4,1.6],[4.2,20],[4.2,40],[6,41.6]],FRAME,x,z);lathe([[.01,41],[11,41.2],[16.4,42.2],[17.4,43.8],[16.4,45.3],[11,45.4],[5,44.9],[.01,44.8]],0,x,z)};
+  // chope: a tissue packet left on the table to hold the seats. Plump at the end that still has tissues, flat where they are gone
+  const chope=()=>{const c=Math.cos(-.5),n=Math.sin(-.5),at=(x,y,z)=>[-7+(x*c-z*n)*.6,75.4+y*.6,24+(x*n+z*c)*.6],L=15,D=9.4,
+    skin=(u,v)=>{const p=u*2-1,q=v*2-1,e=Math.pow(Math.max(0,1-p**6),.5)*Math.pow(Math.max(0,1-q**4),.5),full=clamp(.62-p*.75,0,1);return at(p*L+.35*Math.sin(q*9),e*(.9+6*full+(1-full)*.75*Math.sin(p*17+q*6)+.25*Math.sin(q*13+p*5)),q*D*(1+.05*Math.sin(p*7)))};
+    loft((u,v)=>{const r=.6+v*1.1,a=u*6.28318;return at(Math.cos(a)*(L+r)-1.2,-.12+v*.02,Math.sin(a)*(D+r)+1)},30,2,()=>[0,0,0],1,0,FRAME);
+    loft(skin,44,26,()=>[0,0,0],1,0,'paper');
+    loft((u,v)=>{const p=skin(.1+u*.42,.14+v*.72);return[p[0],p[1]+.5,p[2]]},20,16,()=>[0,0,0],1,0,'label');
+    loft((u,v)=>{const w=(u*2-1)*5.6*(1-.3*v);return at(-2+v*3.6+Math.sin(u*9)*.6,4.6+v*7-Math.abs(u*2-1)*1.6*v+Math.sin(u*14)*.35,w)},18,8,()=>[.12,0,0],1,0,'paper')};
+  return[{name:'Hawker stool',parts:()=>{stool();return[]}},
+  {name:'Stools and table',parts:()=>{for(let i=0;i<6;i++){const a=(i*60+30)*Math.PI/180;stool(Math.cos(a)*66,Math.sin(a)*66)}
+    lathe([[9,0],[8.6,1.2],[5.4,2],[5,20],[5,50]],FRAME);for(let i=0;i<4;i++){const a=(i*90+15)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);tube([[c*2,46,s*2],[c*13,58,s*13],[c*27,71,s*27]],2.6,{color:FRAME})}
+    lathe([[.01,71],[38,71],[45,71.8],[46.4,73.4],[45,75],[38,75.2],[.01,75.2]],'top');chope();return[]}}]})(),
+...[0].map(bar=>({name:'Rattan bistro chair',parts:()=>{
+  const h=bar?74:45,w={color:FRAME},wrap={color:'top'},mir=p=>[...p,...p.slice(0,-1).reverse().map(([x,y,z])=>[-x,y,z])];
+  // one bent pole makes the rear legs and the hoop of the back; another makes each arm and its front leg
+  const hoop=spline(mir(bar?[[21,0,-23],[19,40,-19],[18,h,-17],[19,h+16,-18],[14.5,h+29,-21],[0,h+33.5,-22.5]]:[[21.5,0,-26],[20.5,22,-22],[20,45,-19],[22,65,-21],[17.5,82,-25],[0,88.5,-27]]),9);tube(hoop,1.6,w);
+  for(const s of[1,-1]){const arm=spline((bar?[[18.6,h+20,-18.6],[21.5,h+14,-6],[20.6,h+5,8],[18.6,h-3,15.5],[19.4,40,18],[21,0,21.5]]:[[21.6,69,-21],[27,69.5,-9],[27,67,6],[24.6,58,17.5],[21.6,45,20],[21,22,21.5],[21.8,0,24]]).map(([x,y,z])=>[x*s,y,z]),9);tube(arm,1.6,w);
+    // dark cane bound round every joint
+    const bind=(P,a,b,r=2.05)=>tube(P.slice(a,b),r,wrap);bind(arm,0,3);const n=arm.length;for(const[a,b]of bar?[[24,29],[38,41]]:[[24,29],[33,37],[46,49]])if(b<n)bind(arm,a,b);
+    const H=s>0?hoop:[...hoop].reverse();for(const[a,b]of bar?[[4,7],[16,20]]:[[6,9],[16,20],[29,32]])bind(H,a,b);
+    const y=bar?[22,37]:[17];for(const q of y)tube([[s*20.6,q,bar?-20.8:-22.6],[s*20.8,q,bar?19.6:21.8]],1.15,w);
+    // curved braces under the seat
+    tube(spline([[s*(bar?18.7:20.8),h-19,bar?16.6:20.6],[s*15,h-7,bar?17.4:20.2],[s*8,h-2,18.6]],6),.95,w);tube(spline([[s*(bar?18.2:20.4),h-19,bar?-17.6:-19.8],[s*14.6,h-7,-17.8],[s*8,h-2,-17.6]],6),.95,w)}
+  for(const q of bar?[26,42]:[21])for(const z of[1,-1])tube([[-20.6,q,z>0?(bar?19.2:21.4):(bar?-20.4:-22)],[20.6,q,z>0?(bar?19.2:21.4):(bar?-20.4:-22)]],1.15,w);
+  const ring=roundRect(20.4,20,8);tube([...ring,ring[0]].map(([x,z])=>[x,h-.6,z+.5]),1.5,w);
+  sheet((x,z)=>[x,h+1.2-1.5*Math.cos(x/20*1.4)*Math.cos(z/20*1.4),z+.5],[roundRect(20,19.6,7.6)],[0,-1,0],{weave:1,dir:'u'});
+  const top=bar?27.5:34,lo=bar?4:8,half=bar?17:19.4;
+  sheet((x,y)=>[x,h+y,(bar?-17.4-y*.135:-18.8-y*.17)+x*x*(bar?.004:.005)-1.4],[spline([[-half+.6,lo],[-half-(bar?0:1),lo+(top-lo)*.45],[-half*.8,lo+(top-lo)*.83],[0,top+3],[half*.8,lo+(top-lo)*.83],[half+(bar?0:1),lo+(top-lo)*.45],[half-.6,lo],[0,lo-.6]],8,1)],[0,0,-.9],{weave:1,dir:'u'});
+  return[]}})),
+{name:'Wooden dining chair',parts:()=>{
+  const w={color:FRAME};
+  for(const s of[1,-1]){tube(spline([[s*19.5,0,-24],[s*18.8,24,-20.5],[s*18.4,46,-18.5],[s*18,70,-22],[s*17.6,94,-29]],8),1.75,w);tube([[s*20.5,0,20],[s*19.6,22,18.6],[s*18.8,43,17.2]],1.9,w);
+    tube([[s*19.4,17,-21.6],[s*20,17,18.8]],1.1,w)}
+  tube([[-19.8,24,18.4],[19.8,24,18.4]],1.1,w);tube([[-19,24,-20.6],[19,24,-20.6]],1.1,w);
+  for(const[y,z,h]of[[56,-19.7,3],[70,-22.3,3.2],[84.5,-26.2,4.2]])loft((u,v)=>{const x=(u*2-1)*18,k=1-(x/18)**2;return[x,y+(v*2-1)*h*(.72+.28*k)+k*1.3,z-(v*2-1)*h*.28-k*4.2]},26,6,()=>[0,-.1,-1.2]);
+  const seat=roundRect(1,1,.32).map(([x,z])=>[x*(20.6+z*1.8),z*20+.4]);
+  sheet((x,z)=>[x,46.2-1.7*Math.exp(-((x/13)**2+((z+2)/11)**2)),z],[seat],[0,-2.4,0],{dir:'u'});
+  return[]}},
+{name:'Seaside bench',parts:()=>{
+  // side profiles as [z,y], pushed along the bench
+  const push=(pts,x,w,c)=>sheet((z,y)=>[x,y,z],[dense(pts,2.2)],[w,0,0],{color:c}),arc=(cz,cy,r,a,b,n=30)=>Array.from({length:n+1},(_,i)=>{const t=rad(a+(b-a)*i/n);return[cz+Math.cos(t)*r,cy+Math.sin(t)*r]});
+  // the C: a thick crescent of concrete that swells behind the sitter, tapers up behind the back and returns under the seat to a block foot
+  const C=[[22,39],[18.5,27],[16.5,14],[16,0],[-6,0],[-6.5,6],...arc(3,46,41,256,127),[-19.8,84.5],[-18.2,87],[-16,87],[-14.4,85],[-9.2,61],[-15,61.5],...arc(-5,50,16,138,319),[8,39]];
+  SD=4;for(const x of[-50,34])push(C,x,16,FRAME);
+  const slab=([z,y],[dz,dy],h,t,c=.9)=>{const n=[dy,-dz],P=(a,b)=>[z+dz*a+n[0]*b,y+dy*a+n[1]*b];return[P(c,0),P(h-c,0),P(h,c),P(h,t-c),P(h-c,t),P(c,t),P(0,t-c),P(0,c)]};
+  push(slab([-9.4,60.5],[-.213,.977],25,7),-78,156,0);
+  push(slab([-5,47],[1,0],44,8),-80,160,0);SD=0;return[]}},
+{name:'Round plastic stool',parts:()=>{
+  const lathe=(prof,k=5)=>{const P=spline(prof,k),n=P.length-1;loft((u,v)=>{const a=u*6.28318,q=Math.min(n-1e-6,Math.max(0,v*n)),i=q|0,[r,y]=lerp(P[i],P[i+1],q-i);return[Math.cos(a)*r,y,Math.sin(a)*r]},40,n,()=>[0,0,0])};
+  // round seat with a soft rim and a finger hole, sitting in a shallow collar
+  lathe([[1.7,42.4],[8,42.4],[15.4,42.6],[17.2,43.6],[17.5,45],[16.8,46.4],[15.4,46.9],[10,46.6],[4,46.4],[2.2,46.3],[1.7,45.7],[1.7,42.4]]);
+  lathe([[15.2,43],[15,40],[14.6,37.6],[13.6,37.6],[13.4,43]],3);
+  // four legs: a broad boxy shoulder that rolls over and tapers to a flared foot, hollow on the inside
+  const line=spline([[8,44.4],[15,44.5],[20,44.3],[22.7,43.2],[23.6,40.6],[23.9,37],[24.7,28],[25.7,16],[26.7,4.5],[27.1,1.6],[28.4,.2]],6),L=line.length-1;
+  const sec=spline([[-1,1],[-1,.5],[-.98,.16],[-.86,.02],[-.5,0],[0,0],[.5,0],[.86,.02],[.98,.16],[1,.5],[1,1]],3),M=sec.length-1;
+  const path=u=>{const q=Math.min(L-1e-4,Math.max(0,u*L)),i=q|0;return lerp(line[i],line[i+1],q-i)},wide=y=>y>36?7.2:3.5+3.7*((y-1)/35)**1.5+(y<3?(3-y)*.45:0);
+  for(let k=0;k<4;k++){const a=(45+k*90)*Math.PI/180,d=[Math.cos(a),0,Math.sin(a)],s=[-d[2],0,d[0]];
+    loft((u,v)=>{const p=path(u),g=path(u-.012),h=path(u+.012),tx=h[0]-g[0],ty=h[1]-g[1],l=Math.hypot(tx,ty)||1,q=Math.min(M-1e-4,v*M),i=q|0,[x,z]=lerp(sec[i],sec[i+1],q-i),dp=z*(p[1]>36?6.4:3+3.4*(Math.max(0,p[1])/36)),r=p[0]+ty/l*dp,y=p[1]-tx/l*dp,w=x*wide(p[1]);
+      return[d[0]*r+s[0]*w,Math.max(0,y),d[2]*r+s[2]*w]},46,24,()=>[-d[0]*.8,-.1,-d[2]*.8])}
+  return[]}},
+{name:'Diner booth',parts:()=>{
+  // vinyl cushions: a rounded body whose edge rolls over, plus a face with stitched channels
+  const roll=(out,a,b,inset,at,n)=>loft((u,v)=>{const t=Math.max(0,v-.5)*2*Math.PI/2,i=inset*(1-Math.cos(t)),h=v<.5?a+(b-inset-a)*v*2:b-inset+inset*Math.sin(t),P=out(i),q=Math.min(P.length-1e-4,u*P.length),k=q|0,p=lerp(P[k],P[(k+1)%P.length],q-k);return at(p,h)},n,12,()=>[0,0,0]);
+  const seam=x=>{const d=Math.abs(((x/10.4)%1+1)%1-.5)*2;return 2.5*Math.max(0,(d-.72)/.28)**1.4};
+  for(const s of[1,-1]){
+    SD=5;roll(i=>roundRect(55-i,24-i,8-i*.8),16,47.4,5,([x,z],h)=>[x,h,s*(26.5+z)],96);
+    loft((u,v)=>{const x=(u*2-1)*50.6;return[x,47.5-seam(x),s*(30.5+(v*2-1)*15.4)]},130,4,()=>[0,-.4,0]);
+    const lean=y=>(108-y)*.045;
+    roll(i=>roundRect(55-i,45.6-i,11-i*.8),3.2,13.4,4,([x,y],h)=>[x,62.2+y,s*(h+(h>9?lean(62.2+y):0))],120);
+    loft((u,v)=>{const x=(u*2-1)*51.2,y=50+v*53.4,e=Math.max(0,Math.abs(x)-44)/7.2;return[x,y-e*e*(v>.8?6*(v-.8)*5:0),s*(13.5+lean(y)-seam(x))]},130,14,()=>[0,0,-s*.4]);SD=0;
+    const rim=roundRect(56,46.6,12);tube([...rim,rim[0]].map(([x,y])=>[x,62.2+y,s*2.5]),.85,{color:'top'})}
+  // walnut strip between the two backs, chrome beads, walnut plinth
+  sheet((x,y)=>[x,y+62.2,2.1],[roundRect(55.8,46.4,12)],[0,0,-4.2],{color:FRAME});
+  box([-53,7.6,0],[53,7.6,0],96,15.2,{color:FRAME});const base=roundRect(55.4,50.9,8);tube([...base,base[0]].map(([x,z])=>[x,15.8,z]),.95,{color:'top'});
+  return[]}},
+{name:'New York park bench',parts:()=>{
+  const w={color:FRAME},slat=(z,y,a,h,t=2.6)=>{const c=Math.cos(rad(a)),s=Math.sin(rad(a)),P=(i,j)=>[z+c*i*h/2-s*j*t/2,y+s*i*h/2+c*j*t/2];sheet((z,y)=>[-88,y,z],[dense([P(-.92,-1),P(.92,-1),P(1,-.7),P(1,.7),P(.92,1),P(-.92,1),P(-1,.7),P(-1,-.7)],3)],[176,0,0],{})};
+  // timber slats
+  for(const[z,y,a]of[[-14.5,42.6,-5],[-6,42,-3],[2.6,41.8,0],[11.2,41.9,2],[19.6,41.6,-9]])slat(z,y,a,7.6);
+  for(const[z,y]of[[-18.6,57.5],[-21.8,72],[-25,86.5]])slat(z,y,102,10);
+  // cast-iron frames: hoop arm, raked post, two arched legs meeting under the seat, scroll at the front
+  for(const x of[-76,0,76]){const T=(P,r,k=7)=>tube(spline(P.map(([z,y])=>[x,y,z]),k),r,w);
+    T([[-18.5,38.5],[-20.4,56],[-24,74],[-28.4,94]],1.7);T([[-19,39.4],[0,38.6],[21,38.8]],1.5);
+    T([[-19.4,46],[-18.8,57],[-11,66.5],[1,69.6],[13,66.2],[20.4,56],[21.4,42.5]],1.5);
+    T([[2,37.6],[5,29.5],[13,26.6],[20.4,18],[23.6,0]],1.7);T([[-1,37.6],[-4.5,29.5],[-12.5,26.4],[-19.6,17],[-22,0]],1.7);T([[-12.5,26.6],[0,29.6],[13,26.6]],1.3);
+    tube([[x-2.4,35.6,22.4],[x+2.4,35.6,22.4]],3.3,w);for(const z of[23.8,-22.2])box([x,.5,z-3],[x,.5,z+3],5,1,w)}
+  tube([[-76,27.6,0],[76,27.6,0]],.75,w);
+  // the wavy strap that braces the back
+  for(const s of[1,-1])tube(spline([[0,66,-24],[s*14,73,-25.4],[s*38,79,-26.4],[s*62,73,-25.4],[s*76,66,-24]],7),.85,w);
+  return[]}},
+{name:'Subway bench',parts:()=>{
+  // one moulded shell, four buckets. The profile runs front lip → seat → curve → back, as [z,y]
+  const prof=spline([[25.6,37],[25.4,41],[23,43.4],[15,42.8],[4,41],[-7,40.8],[-13.5,43.6],[-17.4,50],[-19.6,60],[-21.8,72],[-23.6,82]],7),L=prof.length-1,W=43;
+  const pt=s=>{const q=Math.min(L-1e-4,Math.max(0,s*L)),i=q|0,a=prof[Math.max(0,i-1)],b=prof[Math.min(L,i+2)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,[z,y]=lerp(prof[i],prof[i+1],q-i),n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];return[z,y,n]};
+  const shell=(x0,off,dish)=>(x,s)=>{const q=Math.min(1,Math.abs(x)/(W/2)),k=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(s-.1)/.84)))),[z,y,n]=pt(s),d=-(off-dish*(1-q*q)*k);return[x0+x,y+n[1]*d,z+n[0]*d]};
+  for(let i=0;i<4;i++){const x0=(i-1.5)*W;
+    loft((u,v)=>shell(x0,0,2.4)((u*2-1)*W/2,v),22,40,()=>[0,-1.4,-1.4],1,0,FRAME);
+    // coloured panel set into the shell: amber, red, red, orange
+    SD=i===3?6:5;const c=roundRect(W/2-1.5,.405,1).map(p=>p),R=[];for(const[sx,sy,a]of[[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]])for(let k=0;k<=8;k++){const t=rad(a+90*k/8);R.push([sx*(W/2-6.2)+4.6*Math.cos(t),.545+sy*.36+.05*Math.sin(t)])}
+    const D=[];R.forEach((a,k)=>{const b=R[(k+1)%R.length],m=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],(b[1]-a[1])*80)/3));for(let h=0;h<m;h++)D.push(lerp(a,b,h/m))});
+    sheet(shell(x0,.45,2.4),[D],[0,-.3,-.3],{color:i===1||i===2?'top':0,dir:'v'});SD=0}
+  // fibreglass ends and the recessed box it stands on
+  const side=[...prof.map(([z,y])=>[z-.4,y-.6]),[-26.6,82],[-26.6,36]];for(const x of[-2*W-1.2,2*W])sheet((z,y)=>[x,y,z],[side],[1.2,0,0],{color:FRAME});
+  box([-2*W+9,18,-13],[2*W-9,18,-13],20,36,{color:FRAME});
+  return[]}},
+{name:'MTR bench',parts:()=>{
+  // brushed steel pressed into four soft scoops, rolled over at the lip and the top. Two backs carry red priority pads
+  const prof=spline([[22,33.5],[25.4,36],[25.6,40],[22,42.6],[14,42.4],[4,40.8],[-7,40.8],[-14,44.4],[-18.4,53],[-20.6,64],[-23,75],[-26.4,81],[-31,82]],7),L=prof.length-1,W=44;
+  const pt=s=>{const q=Math.min(L-1e-4,Math.max(0,s*L)),i=q|0,a=prof[Math.max(0,i-1)],b=prof[Math.min(L,i+2)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,[z,y]=lerp(prof[i],prof[i+1],q-i);return[z,y,[-(b[1]-a[1])/l,(b[0]-a[0])/l]]};
+  const steel=(x,s,off)=>{const m=((x+2*W)%W+W)%W/W*2-1,k=Math.max(0,Math.sin(Math.PI*clamp((s-.12)/.8,0,1))),[z,y,n]=pt(s),d=-(off-5.2*Math.pow(Math.cos(m*Math.PI/2),.7)*k);return[x,y+n[1]*d,z+n[0]*d]};
+  SD=5;loft((u,v)=>steel((u*2-1)*(2*W-.01),v,0),120,46,()=>[0,-1.2,-1.2]);
+  for(const i of[0,1]){const x0=(i-1.5)*W;loft((u,v)=>{const p=u*2-1,q=v*2-1,c=Math.max(0,(Math.abs(q)-.72)/.28),w=1-.17*c*c;return steel(x0+p*17.6*w,.745+q*.125,.7)},22,22,()=>[0,0,0],1,0,'top')}SD=0;
+  const side=[...prof.map(([z,y])=>[z-.4,y-.6]),[-31,33.5]];for(const x of[-2*W-1.2,2*W])sheet((z,y)=>[x,y,z],[side],[1.2,0,0],{color:FRAME});
+  box([-2*W+7,17,-15],[2*W-7,17,-15],20,33,{color:FRAME});
+  return[]}},
+{name:'Tram seat',parts:()=>{
+  // varnished timber with a cane panel, on green iron legs. A steel grab rail runs along the top of the back
+  const g={color:'top'},lean=y=>-19-(y-42)*.19,H=43;
+  for(const z of[17.5,-15.5])box([-41,H,z],[41,H,z],8,3.4);for(const x of[-37,37])box([x,H,14],[x,H,-12],8,3.4);
+  sheet((x,z)=>[x,H+1.1-.9*Math.cos(x/33*1.5)*Math.cos((z-1)/13*1.5),z+1],[dense([[33.5,-13],[33.5,13],[-33.5,13],[-33.5,-13]],3)],[0,-.9,0],{weave:1,dir:'u',color:FRAME});
+  for(const x of[-39,39])box([x,39,lean(39)],[x,91,lean(91)],4.6,3.2);
+  for(const[y,h]of[[82,10.5],[69.5,4.6],[60.5,4.6],[51.5,5]])box([-37.4,y,lean(y)+.4],[37.4,y,lean(y)+.4],2,h);
+  tube(spline([[-40.4,84,lean(84)-1.6],[-40.4,92.5,lean(92)-.6],[-38,95.6,lean(95)],[0,95.8,lean(95)],[38,95.6,lean(95)],[40.4,92.5,lean(92)-.6],[40.4,84,lean(84)-1.6]],6),1.75,{color:'paper'});
+  for(const s of[1,-1]){tube(spline([[s*35,41.4,15],[s*35,34,16.4],[s*35.4,16,17],[s*35.6,1,17]],6),1.7,g);tube(spline([[s*35,41.4,-13],[s*35,32,-15],[s*35.4,14,-17.4],[s*35.6,1,-18]],6),1.7,g);
+    tube([[s*35.4,8,17],[s*35.2,35,-14.6]],1,g);tube([[s*35.4,8,-17.8],[s*35.2,35,16]],1,g);for(const z of[17,-18])box([s*35.6,.7,z-5],[s*35.6,.7,z+5],7,1.4,g)}
+  for(const[a,b]of[[-1,1],[1,-1]])tube([[a*35.2,9,-17.6],[b*35.2,37,-14.4]],1,g);
+  return[]}},
+{name:'Doll seat',parts:()=>{
+  // a little padded seat that hooks onto a cafe table. One curved cushion, cut into stripes that run from the lip to the top of the back
+  const mid=spline([[25,3],[14,6.5],[0,6],[-11,5.6],[-17,11],[-19,22],[-21,38],[-24,54]],8),L=mid.length-1,n=11,X=22;
+  const pad=(u,v)=>{const up=v<.5,s=up?v*2:2-v*2,q=Math.min(L-1e-4,s*L),i=q|0,[z,y]=lerp(mid[i],mid[i+1],q-i),a=mid[Math.max(0,i-1)],b=mid[Math.min(L,i+2)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,p=u*2-1,
+    top=Math.max(0,(s-.74)/.26),half=X*(1-.42*Math.pow(top,3.2)),t=4.6*Math.sqrt(Math.max(0,1-Math.pow(Math.abs(s*2-1),14)))*Math.sqrt(Math.max(0,1-Math.pow(Math.abs(p),9)))*(up?1:-1);
+    return[p*half,y-(b[0]-a[0])/l*t,z+(b[1]-a[1])/l*t]};
+  for(let i=0;i<n;i++)loft((u,v)=>pad((i+u)/n,v),6,84,()=>[0,0,0],1,0,i%2?'paper':FRAME);
+  // bent rails: the upper ones rest on the table, the lower ones grip it from underneath
+  const g={color:FRAME};for(const x of[-25.5,25.5]){const s=Math.sign(x);
+    tube(spline([[x-s*5,27,-20],[x,28,-14],[x,28.6,2],[x,28.6,27]],7),1.9,g);tube(spline([[x,28,1],[x,21,2.4],[x,16.6,7],[x,16,14],[x,16,28]],7),1.6,g);
+    for(const[y,R]of[[28.6,2.9],[16,2.5]])loft((u,v)=>{const a=u*6.28318,b=(v-.5)*3.1;return[x+Math.cos(a)*Math.cos(b)*R,y+Math.sin(a)*Math.cos(b)*R,28+Math.sin(b)*R]},14,10,()=>[0,0,0],1,0,FRAME)}
+  return[]}},
+{name:'Backless bench',parts:()=>{
+  // the kind that runs beside a ball field: seven heavy timbers across three cast concrete pedestals, each with a stepped shoulder, a waist and a flared foot
+  for(let i=0;i<7;i++){const z=(i-3)*8.5;box([-110,43.6,z],[110,43.6,z],5.9,5.8)}
+  const half=[[27.4,40.6],[27.4,37],[25.4,36],[25.4,33.4],...spline([[24.4,32],[23.4,26.6],[19.6,20.4],[15.6,15.6],[14.4,11.6],[16,7.6],[20.6,4.2]],5),[21.4,0]],urn=[...half,...half.map(([z,y])=>[-z,y]).reverse()];
+  SD=4;for(let i=0;i<3;i++){const x=(i-1)*78;sheet((z,y)=>[x-5.5,y,z],[urn],[11,0,0],{color:FRAME})}SD=0;
+  // left on the bench, at true size (a 33 cm glove and a 9.7 cm softball): an open mitt, palm up, with the ball in its pocket. Local axes: a across the hand, d toward the fingers, h up
+  const k=.81,c=Math.cos(.3),n=Math.sin(.3),at=(a,d0,h0)=>{const d=d0*.85-h0*.53,h=6.4+d0*.53+h0*.85;return[36+(a*c+d*n)*k,46.4+h*k,3+(a*n-d*c)*k]},L='leather',O=()=>[0,0,0];
+  const knob=(a,d,h,R,m)=>loft((u,v)=>{const q=u*6.28318,b=(v-.5)*3.1416;return at(a+Math.cos(q)*Math.cos(b)*R,d+Math.sin(b)*R,h+Math.sin(q)*Math.cos(b)*R)},16,12,O,1,0,m);
+  const palm=spline([[.05,1.4],[5,1.6],[8.4,3.4],[10.4,6],[12.4,6.4],[13.4,4],[12.2,.8],[.05,.2]],4);
+  loft((u,v)=>{const q=v*(palm.length-1)*.9999,i=q|0,[R,h]=lerp(palm[i],palm[i+1],q-i),t=u*6.28318;return at(Math.cos(t)*R*(Math.sin(t)<0?.86:1),Math.sin(t)*R*.98-(Math.sin(t)<0?1.5:0),h)},40,34,O,1,0,L);
+  const finger=(p,R)=>{tube(spline(p.map(q=>at(...q)),6),R*k,{color:L});knob(...p[p.length-1],R,L)};
+  for(const[b,m,t]of[[-6,-8.6,-9],[-1.4,-2.2,-2.2],[3.4,4.6,4.8],[8,11.4,12.4]])finger([[b,7.5,4],[m,15,4.8],[t,b>6?20.5:24.5,8]],b>6?2.2:2.5);
+  finger([[-10,-2,4],[-16.6,5,5],[-17.4,14,8.4]],3.1);
+  for(const[a,b]of[[[-16.6,14,7.6],[-9.4,20,7.4]],[[-16.2,10,6.4],[-9,16,6.4]],[[-14.4,7,5.6],[-8.6,12,5.6]],[[-15.6,8,6],[-9.6,19,7]],[[-12.4,8,5.6],[-12.8,17,7.4]]])tube([at(...a),at(...b)],.85*k,{color:L});
+  tube(spline([[-10.6,-9.5,2.6],[-4,-13.4,4.4],[4,-13.4,4.4],[10.6,-9.5,2.6]].map(q=>at(...q)),6),2.1*k,{color:L});
+  const B=[-.4,1.4,7.4],R=6;knob(...B,R,'top');
+  for(const w of[1,-1])tube(Array.from({length:19},(_,i)=>{const t=(i/18-.5)*3.5,y=w*(.34+.5*Math.cos(t*.9)**2)-w*.12,e=Math.sqrt(1-y*y);return at(B[0]+(R+.12)*(y*.8+e*Math.sin(t)*.6),B[1]+(R+.12)*(e*Math.sin(t)*.8-y*.6),B[2]+(R+.12)*e*Math.cos(t))}),.55*k,{color:'label'});
+  return[]}}
+];
+
+
+// ───────── 3. MATRICES (column-major) ─────────
+const M4=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
+const mv=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],sc=s=>[s,0,0,0,0,s,0,0,0,0,s,0,0,0,0,1];
+const rX=d=>{const c=Math.cos(rad(d)),s=Math.sin(rad(d));return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]},rY=d=>{const c=Math.cos(rad(d)),s=Math.sin(rad(d));return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]},rZ=d=>{const c=Math.cos(rad(d)),s=Math.sin(rad(d));return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]};
+const at=(...m)=>m.reduce(M4),lens=(fov,near=20,far=2000)=>{const f=1/Math.tan(rad(fov)/2);return[f,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]};
+// quaternions, so chairs can turn from any angle to any other by the shortest way
+const qa=(x,y,z,d)=>{const s=Math.sin(rad(d)/2);return[x*s,y*s,z*s,Math.cos(rad(d)/2)]},qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const qs=(a,b,t)=>{let d=a.reduce((s,v,i)=>s+v*b[i],0);if(d<0){b=b.map(v=>-v);d=-d}const o=Math.acos(Math.min(1,d)),k=Math.sin(o);return k<.001?a.map((v,i)=>v+(b[i]-v)*t):a.map((v,i)=>(v*Math.sin((1-t)*o)+b[i]*Math.sin(t*o))/k)};
+const q4=([x,y,z,w])=>[1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,0,0,0,1];
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)},mixv=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+
+// ───────── 4. PLATES AND PRESS ─────────
+const cv=document.getElementById('stage'),gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
+const prog=(v,f)=>{const p=gl.createProgram();[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)});['a0','a1','a2','a3'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);const u={};return{p,u:n=>u[n]??(u[n]=gl.getUniformLocation(p,n))}};
+const plate=prog(`attribute vec3 a0,a1;attribute vec4 a2;attribute float a3;uniform mat4 m,pj;varying vec3 n,q;varying vec4 e;varying float sd,ht;varying vec3 lp;
+void main(){vec4 w=m*vec4(a0,1.);n=mat3(m)*a1;q=w.xyz;e=a2;sd=a3;ht=a0.y;lp=a0;gl_Position=pj*w;}`,
+`precision highp float;varying vec3 n,q;varying vec4 e;varying float sd,ht;varying vec3 lp;uniform float lamp,fill,fine,hot;uniform vec3 sun;uniform sampler2D ns;uniform float role,inst,parts,rev,amt;
+float h3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
+float ramp(float l,float a,float b){return clamp((l-a)/(b-a),0.,1.);}
+void main(){if(role>2.5&&role<3.5){gl_FragColor=vec4(0.);return;}                                     // knock-out: clears the inks behind the chosen chair
+ if(role>5.5){float g=texture2D(ns,vec2(q.x,q.y)*.006).r;                                   // floor: a cast shadow that loosens with distance, or a pool of lamplight
+  float f=role<6.5?(lamp>1.5?.8:.9)-.0052*ht:.8-.95*length(e.xy);gl_FragColor=vec4(clamp((f+(g-.5)*.25)*amt,0.,1.),0.,.5,1.);return;}
+ vec3 N=normalize(n);if(dot(N,q)>0.)N=-N;
+ // sunlight as exposure. The hotter the light, the less ink: full colour → bleached → bare paper
+ vec3 S=sun;float sh=sd>1.5?0.:sd;float df=max(dot(N,S),0.),sp=pow(max(dot(N,normalize(S+vec3(0.,0.,1.))),0.),26.);
+ float d=texture2D(ns,vec2(e.y*1.9+e.z*.137,e.x*.11+e.z*.31+inst*.17)).g,s=texture2D(ns,vec2(e.y*.6+e.z*.21,e.x*.05+inst*.4)).r,scr=texture2D(ns,vec2(e.y*7.+e.z*.4,e.x*.35+e.z*.2)).b;
+ float E=.12+.98*df*(1.-.72*sh)+.62*sp*(1.-sh)+(sd>3.5?.2:1.)*((s-.5)*.3+smoothstep(.66,.8,scr)*.22*df+smoothstep(.52,.74,d)*.14);
+ E*=hot;E+=fill*(1.-smoothstep(.35,.85,E));if(lamp>1.5)E=E*mix(.42,.98,smoothstep(0.,88.,ht))+.03;                          // lamplight pools on the upper half and dies toward the floor
+ if(sd>1.5&&sd<2.5){vec2 c=e.xy*40./2.3,i=floor(c),f=fract(c);float o=mod(i.x+i.y,2.),b=o>.5?abs(f.y-.5):abs(f.x-.5),l=o>.5?abs(f.x-.5):abs(f.y-.5);   // over, under: a basket weave
+  float w=1.-smoothstep(.27,.46,b)-.5*smoothstep(.3,.5,l);if(mod(i.x,4.)<.5&&mod(i.y+floor(i.x/4.),2.)<.5)w-=1.1*(1.-smoothstep(.25,.4,b));E+=(w-.62)*.95*fine;}
+ float t=role>3.5?.62-.5*smoothstep(.5,1.25,E)+.1*(d-.5):role<.5?1.-.97*smoothstep(.62,1.24,E):role<1.5?.6*(1.-smoothstep(.06,.4,E)):(.3+.6*smoothstep(.3,.75,E))*(1.-smoothstep(1.05,1.4,E));
+ if(sd>5.5&&role>3.5)t*=1.9;                                                                 // the orange bucket: same two inks, more red
+ if(role>.5&&t<.02)t=0.;
+ float T=(e.w+e.x*.8)/(parts+1.)*.86;t*=smoothstep(T,T+.12,rev);                             // brush on, part by part
+ t=t*amt-(1.-amt)*.05;                                                                       // starve the ink: grain thins out
+ gl_FragColor=vec4(clamp(t,0.,1.),0.,fract(e.z*.1373+inst*.391)*.96+.02,1.);}`);
+const press=prog(`attribute vec2 a0;varying vec2 v;void main(){v=a0*.5+.5;gl_Position=vec4(a0,0.,1.);}`,
+`precision highp float;varying vec2 v;uniform sampler2D ns,l0,l1,l2,l3,l4,l5;uniform float mode,cell,on[6],ang[6];uniform vec3 ink[6];uniform vec2 sh[6],boil,res;
+vec2 wob,z;float roll;
+vec3 pr(sampler2D L,vec3 col,vec2 s,float a){vec2 u=v+(wob-s/1000.)/res;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(1.);
+ vec4 c=texture2D(L,u);if(c.a<.01)return vec3(1.);
+ vec2 g=vec2(1.5/1000.)/res;vec4 x=texture2D(L,u+vec2(g.x,0.)),y=texture2D(L,u+vec2(0.,g.y));float gap=max(step(.012,abs(c.b-x.b))*step(.01,x.a),step(.012,abs(c.b-y.b))*step(.01,y.a));
+ float t=c.r*(1.-gap),C=cos(a),S=sin(a);vec2 q=mat2(C,-S,S,C)*(z*1000.)*6.28318/cell,r=z+s*.0021+boil;
+ float gr=clamp((texture2D(ns,r*1.9).a*.62+texture2D(ns,r*2.7+.3).a*.38-.5)*1.7+.5,0.,1.);
+ float th=mode<.5?gr:mode<1.5?.5+.5*cos(q.y*1.15+wob.x*900.):.5+.25*(cos(q.x)+cos(q.y));
+ float hit=smoothstep(th-.09,th+.09,t*1.17-.085),body=(1.-.13*roll)*(1.-.7*smoothstep(.7,.78,texture2D(ns,r*2.3+a).b));
+ return mix(vec3(1.),col,hit*body);}
+void main(){z=v*res;vec2 b=vec2(texture2D(ns,z*3.3+.37+boil).b,texture2D(ns,z*3.3+.71+boil).b);
+ wob=(texture2D(ns,z*.7).rg-.5)*.006+(texture2D(ns,z*2.7+.2).rg-.5)*.003+(b-.5)*.0045;roll=smoothstep(.45,.75,texture2D(ns,z*1.7).r);vec3 c=vec3(1.);
+ if(on[0]>.5)c*=pr(l0,ink[0],sh[0],ang[0]);if(on[1]>.5)c*=pr(l1,ink[1],sh[1],ang[1]);if(on[2]>.5)c*=pr(l2,ink[2],sh[2],ang[2]);
+ if(on[3]>.5)c*=pr(l3,ink[3],sh[3],ang[3]);if(on[4]>.5)c*=pr(l4,ink[4],sh[4],ang[4]);if(on[5]>.5)c*=pr(l5,ink[5],sh[5],ang[5]);gl_FragColor=vec4(c,1.);}`);
+const texOf=(unit,w,h,data,filter,wrap,t=gl.createTexture())=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,filter],[gl.TEXTURE_MAG_FILTER,filter],[gl.TEXTURE_WRAP_S,wrap],[gl.TEXTURE_WRAP_T,wrap]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t};
+{let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,n=512,D=new Uint8Array(n*n*4),oct=f=>{const r=Float32Array.from({length:f*f},()=>rnd());return(x,y)=>{x=x/n*f;y=y/n*f;const i=x|0,j=y|0,s=t=>t*t*(3-2*t),a=s(x-i),b=s(y-j),q=(i,j)=>r[(j%f)*f+i%f];return(q(i,j)*(1-a)+q(i+1,j)*a)*(1-b)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*b}};
+ const O=[[8,16,32],[8,16,32],[64,128,256]].map(l=>l.map(oct));for(let y=0;y<n;y++)for(let x=0;x<n;x++){O.forEach((o,c)=>D[(y*n+x)*4+c]=255*(o[0](x,y)*.55+o[1](x,y)*.3+o[2](x,y)*.15));D[(y*n+x)*4+3]=rnd()*255}texOf(0,n,n,D,gl.LINEAR,gl.REPEAT)}
+const FB=INK.map(()=>({t:gl.createTexture(),f:gl.createFramebuffer(),d:gl.createRenderbuffer()}));
+const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/STRIDE}};
+// the same sun as in the shader, seen from the chair's own side when it stands in focus
+const SUN=(()=>{const m=q4(qm(qa(1,0,0,17),qa(0,1,0,-33))),s=unit([.48,.84,.24]);return[0,1,2].map(i=>m[i*4]*s[0]+m[i*4+1]*s[1]+m[i*4+2]*s[2])})();
+const MODEL=CHAIRS.map(c=>{mesh={b:[],f:[],t:[],paper:[],label:[],leather:[],n:0};pid=0;c.parts();castShadow(mesh,SUN);let X=0,Y=0,Z=0;for(const l of[mesh.b,mesh.f,mesh.t])for(let i=0;i<l.length;i+=11){X=Math.max(X,Math.abs(l[i])||0);Y=Math.max(Y,l[i+1]||0);Z=Math.max(Z,Math.abs(l[i+2])||0)}return{ext:[X,Y,Z],b:buf(mesh.b),f:buf(mesh.f),t:buf(mesh.t),paper:buf(mesh.paper),label:buf(mesh.label),leather:buf(mesh.leather),n:mesh.n}}),full=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,full);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,DIST=700,TAN=Math.tan(rad(15));let U=720,W,H,asp,hx,hy,size,PJ,cssW,cssH;
+let textEnd=0,nudgeDown=0,wide=true,ease_=1;                                              // wide: room for words beside the seat. ease_: drops the print resolution on slow phones
+const fit=()=>{cssW=innerWidth;cssH=innerHeight;wide=cssW>cssH*1.15;const small=Math.min(cssW,cssH)<560,k=Math.min(Math.min(devicePixelRatio||1,small?2:1.6),Math.sqrt(2.3e6/(cssW*cssH)))*ease_;U=small?560:720;W=cv.width=Math.round(cssW*k);H=cv.height=Math.round(cssH*k);asp=W/H;hy=TAN*DIST;hx=hy*asp;size=clamp(Math.sqrt(hx*hy)/(wide?228:204),.5,1.25);PJ=lens(30);PJ[0]/=asp;
+  FB.forEach((o,i)=>{texOf(i+1,W,H,null,gl.NEAREST,gl.CLAMP_TO_EDGE,o.t);gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0);gl.bindRenderbuffer(gl.RENDERBUFFER,o.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,o.d)})};
+
+// ───────── 5. THE COLLAGE: two loose rings, everything drifting ─────────
+const N=CAST.length,rand=i=>{const x=Math.sin(i*127.1+53.7)*43758.5453;return(x-Math.floor(x))*2-1};
+const REST=CAST.map((c,i)=>c[0]===13?qm(qa(1,0,0,22),qm(qa(0,0,1,-6),qa(0,1,0,40))):c[0]===9?qm(qa(1,0,0,24),qm(qa(0,1,0,-24),qa(0,0,1,10))):qm(qa(0,1,0,rand(i)*180),qm(qa(1,0,0,18+rand(i+20)*46),qa(0,0,1,rand(i+40)*40))));
+// two seats that look wrong from behind or below start facing the room
+REST[6]=qm(qa(0,0,1,-12),qm(qa(1,0,0,24),qa(0,1,0,-48)));REST[11]=qm(qa(1,0,0,20),qm(qa(0,0,1,-7),qa(0,1,0,-34)));REST[8]=qm(qa(1,0,0,20),qm(qa(0,0,1,-8),qa(0,1,0,-38)));REST[9]=qm(qa(1,0,0,24),qm(qa(0,0,1,6),qa(0,1,0,34)));REST[10]=qm(qa(0,0,1,16),qm(qa(1,0,0,30),qa(0,1,0,14)));
+const home=(i,T)=>{const out=i<OUT,n=out?OUT:N-OUT,b=(out?i:i-OUT)/n*6.2832+(out?.2+T*.022:(wide?.32:1.25)+Math.sin(T*.06)*.18),a=out?b+(wide?.2:-.2)*Math.sin(2*b):b,rx=hx*(out?(wide?.83:.7):(wide?.27:.2)),ry=hy*(out?(wide?.62:.74):(wide?.2:.2)),z=rand(i+60)*75+(out?0:-50);
+  return{p:[Math.cos(a)*rx+rand(i+80)*13,6+Math.sin(a)*ry+rand(i+90)*12+Math.sin(T*.55+i*1.7)*5,z],s:size*inset(CAST[i][0]),q:qm(qm(qa(0,1,0,[9,13,14,15,16,17].includes(CAST[i][0])?Math.sin(T*.16+i)*9:T*(3+rand(i))*(i%2?1:-1)),qa(1,0,0,Math.sin(T*.31+i)*9)),REST[i])}};
+const LIGHTS=[{name:'Daylight',sun:[.48,.84,.24]}];
+// [yaw, pitch]: where the camera stands around the chosen seat
+const VIEWS=[['Three-quarter',-33,17],['Front',0,9],['Side',-90,7],['Back',152,15],['Above',-32,60],['Low',-34,-13],['Turntable',-33,17]];let light=0,view=6;
+// ───────── ENTRANCE: one chair peeps round the corner. Drag it in and it pulls the others out behind it ─────────
+let act=0,since=0,grip=null,nudge=0,peep=0;                       // act 0: waiting in the corner, 1: everyone out
+const arrive=Array(N).fill(0),PULL=INK.map(()=>[0,0,0]),PZ=40;     // PULL: where each ink of the first chair is; they trail one another
+const corner=()=>{const k=(DIST-PZ)/DIST;return[hx*k*(wide?.93:.86),-hy*k*(wide?.86:.8),PZ]},DROP=[0,0,PZ];
+// While it waits, the chair shows what to do: it lifts, reaches for the page, then slips back. wish: how far it reaches.
+// lift: how much it swells as it rises.
+let wishT=0,wish=0,lift=0;
+const reach=t=>{t%=4.6;return t<1.2?0:t<2.3?smooth((t-1.2)/1.1):t<2.9?1:t<4?1-smooth((t-2.9)/1.1):0};
+const gesture=dt=>{DROP[1]=wide?0:hy*.32;const home=!act&&!arrive.some(v=>v);if(!home||grip)wishT=0;else if(since>.8)wishT+=dt*(1-nudge);wish=still?0:reach(wishT);
+  const to=(v,t,k)=>still?t:v+(t-v)*(1-Math.exp(-dt*k));lift=to(lift,grip?1:act?0:Math.max(wish*.8,nudge*.35,still?.5:0),grip?10:7)};
+const spot=()=>{const o=(still?0:Math.sin(peep*.9)*.012)+nudge*.09,c=corner();return mixv([c[0]-hx*o,c[1]+hy*o*1.5,PZ],DROP,wish*(wide?(cssH<500?.1:.27):cssH<720?.03:.17))};
+const enter=(i,j,h)=>{const e=late(arrive[i],j);if(e>=1)return h;
+  if(i===0){const P=PULL[j],lean=clamp((PULL[5][0]-PULL[0][0])*.35,-38,38),c=corner(),far=clamp(Math.hypot(P[0]-c[0],P[1]-c[1])/(hx*.7)),q=qm(qa(0,0,1,27*(1-far)+lean*.6),qm(qa(1,0,0,15),qa(0,1,0,-26-far*20)));
+    return{p:mixv(P,h.p,e),q:qs(q,h.q,e),s:(size*1.7+(h.s-size*1.7)*e)*(1+.06*lift)}}
+  const from=[hx*1.4,-hy*1.45,30],w=Math.sin(Math.PI*e),p=mixv(from,h.p,e);
+  return{p:[p[0]+w*hx*.16*rand(i+11),p[1]+w*hy*(.3+.25*rand(i+13)),p[2]+w*90],q:qm(qm(qa(rand(i+3),1,rand(i+5),(1-e)*260*(i%2?1:-1)),[0,0,0,1]),h.q),s:h.s*(.75+.25*e),off:arrive[i]<=0}};
+const world=(px,py)=>[(px/cssW*2-1)*(DIST-PZ)*TAN*asp,(1-py/cssH*2)*(DIST-PZ)*TAN];
+const comeIn=()=>{if(act)return;act=1;since=0;grip=null;$('bring').blur();marks()},stash=()=>{letGo();act=0;since=0;grip=null;hot=-1;city='';cv.className='';PULL.forEach((p,j)=>PULL[j]=spot());marks()};
+const entrance=dt=>{since+=dt;peep+=dt;gesture(dt);nudge+=((grip||hot===0&&!act?1:0)-nudge)*(1-Math.exp(-dt*7));
+  if(!act){const to=grip?[grip.x,grip.y,PZ]:spot();PULL.forEach((p,j)=>{const lead=j?PULL[j-1]:to,k=still?1:1-Math.exp(-dt*(j?20:grip?26:7));PULL[j]=p.map((v,n)=>v+(lead[n]-v)*k)})}
+  else PULL.forEach((p,j)=>{if(j)PULL[j]=p.map((v,n)=>v+(PULL[0][n]-v)*(1-Math.exp(-dt*12)))});
+  for(let i=0;i<N;i++){const t=act?(since>(i?.18+i*.13:0)?1:0):(since>(i?(N-i)*.06:.5)?0:arrive[i]);arrive[i]=still?act:t>arrive[i]?Math.min(1,arrive[i]+dt/1.9):t<arrive[i]?Math.max(0,arrive[i]-dt/1.1):arrive[i]}};
+// the introduction shows while the first chair waits
+const intro_=()=>$('intro').classList.toggle('on',!act&&!grip);
+// ───────── CITIES: pick one and its seats step forward together, while the rest part to the edges in thinner ink ─────────
+const CITY=CAST.map(([k])=>(STORIES[CHAIRS[k].name]||{}).city||''),CITIES=[...new Set(['Singapore','Hong Kong','Chicago','New York'].filter(c=>CITY.includes(c)).concat(CITY.filter(c=>c)))];
+let city='';const cw=Array(N).fill(0),CP=Array.from({length:N},()=>[0,0,0,1,1,0]);   // cw: how far each seat has left the collage. CP: x, y, z, scale, ink, facing us
+const cityGoal=()=>{const G=[],ins=[],outs=[];for(let i=0;i<N;i++)(CITY[i]===city?ins:outs).push(i);const n=ins.length,cols=wide?n:n<3?1:2,rows=Math.ceil(n/cols),w=2*hx*(wide?.8:.86)/cols,h=2*hy*(wide?.62:.66)/rows,k=clamp(Math.min(w,h*1.05)/((wide?122:104)*size),.7,wide?2:1.9);
+  ins.forEach((i,m)=>{const row=Math.floor(m/cols),left=Math.min(cols,n-row*cols),c=m%cols-(left-1)/2;G[i]=[c*w,((rows-1)/2-row)*h+(wide&&n>1?(m%2?-1:1)*hy*.07:0),20,k,1,1]});
+  outs.sort((a,b)=>Math.atan2(home(a,0).p[1],home(a,0).p[0])-Math.atan2(home(b,0).p[1],home(b,0).p[0]));outs.forEach((i,m)=>{const a=(m+.5)/outs.length*6.2832-Math.PI;G[i]=[Math.cos(a)*hx*1.06,Math.sin(a)*hy*1.04,-40,.8,.36,0]});return G};
+const gather=dt=>{if(city){const G=cityGoal(),k=still?1:1-Math.exp(-dt*5);G.forEach((t,i)=>{CP[i]=cw[i]<=0?t:mixv(CP[i],t,k)})}for(let i=0;i<N;i++)cw[i]=still?+!!city:clamp(cw[i]+(city?dt:-dt)/1.1)};
+const inCity=(i,j,h)=>{const e=late(cw[i],j);if(e<=0)return h;const c=CP[i];return{p:mixv(h.p,[c[0],c[1]+Math.sin(T*.55+i*1.7)*4,c[2]],e),s:h.s*(1+(c[3]-1)*e),q:c[5]>.01?qs(h.q,UP(Math.sin(T*.35+i*2)*22),e*c[5]):h.q,off:h.off,thin:1-(1-c[4])*e}};
+const setCity=c=>{city=c;hot=-1;cv.className='';marks()};
+const UP=y=>qm(qa(1,0,0,17),qa(0,1,0,-33+y));
+
+// ───────── 6. FOUR WAYS INTO FOCUS ─────────
+// near: how much of the screen the chosen chair fills.  rest(i,h,g): where everyone else goes as g runs 0→1.
+// clear: the chosen chair hides what is behind it. Without it, inks overprint.
+// parting the crowd keeps one of each seat, spaced evenly round the edge; repeats fade out, and so do twins of the chosen chair
+const gone=Array(N).fill(0),slot=Array(N).fill(0),kind=i=>CAST[i][0],ringOrder=[...Array(N).keys()].sort((a,b)=>(a<OUT?a:OUT/2+a/100)-(b<OUT?b:OUT/2+b/100));
+const partCrowd=dt=>{if(chosen<0)return;const twin=i=>i!==chosen&&(kind(i)===kind(chosen)||CAST.findIndex(c=>c[0]===kind(i))<i),kept=ringOrder.filter(i=>i!==chosen&&!twin(i)),k=g<.05||still?1:1-Math.exp(-dt*4);
+  for(let i=0;i<N;i++)gone[i]+=((twin(i)?1:0)-gone[i])*k;
+  kept.forEach((i,n)=>{let d=n/kept.length*6.2832+.2+T*.022-slot[i];d-=Math.round(d/6.2832)*6.2832;slot[i]+=d*k})};
+const WAYS=[
+ {name:'Step forward',say:'One comes to the front, the rest sink back and thin out',near:.61,clear:1,
+  rest:(i,h,g)=>({p:[h.p[0]*(1+.25*g),h.p[1]*(1+.25*g),h.p[2]-330*g],q:h.q,s:h.s,a:1-.62*g})},
+ {name:'Part the crowd',say:'The others are pushed aside and become a frame',near:.56,clear:1,
+  rest:(i,h,g)=>{const a=slot[i],e=[Math.cos(a)*hx*1.0,Math.sin(a)*hy*.98,-20];return{p:mixv(h.p,e,g),q:qm(qa(0,0,1,g*rand(i+7)*70),h.q),s:h.s*(1-.12*g),a:1-gone[i]*g}}},
+ {name:'Ink drain',say:'Colour drains from the others until one ink is left',near:.61,clear:1,drain:Y,
+  rest:(i,h,g)=>({p:[h.p[0],h.p[1],h.p[2]-70*g],q:h.q,s:h.s,a:1})},
+ {name:'Reprint',say:'It lifts off the sheet and is brushed on again, ink by ink',near:.61,clear:1,again:1,
+  rest:(i,h,g)=>({p:h.p,q:h.q,s:h.s,a:1-.86*g})}];
+let calm=true,held=0,way=1,mode=1,T=0,chosen=-1,hot=-1,intro=0,turn=0,yaw=0,pitch=0,mouse=[0,0];
+const x=Array(N).fill(0),hov=Array(N).fill(0);let g=0;                                 // raw progress: per chair, and for the crowd
+let l0m=[0,0];                                                                          // pointer drift, held while a chair is in focus
+const LAGY=INK.map(()=>[0,0,0,0]);
+// every ink runs the same journey, but each sets off a little later, so layers part on the way and lock at the end
+const late=(t,j)=>smooth(t*(1+STYLE.lag*5)-j*STYLE.lag);
+const NAMEOF=i=>CHAIRS[CAST[i][0]].name,mid=k=>[23,46,40,50,50,23,37,44,46,43,23,53,46,46,46,47,29,25][k],tall=k=>[1.42,1,1.1,.8,.74,1.7,.72,1.02,1,.68,1.42,.74,.62,.62,.62,.98,1.5,wide?.55:.5][k],inset=k=>[1,1,1.02,.8,.72,1.1,.68,1,1,.66,1.08,.68,.6,.6,.6,.95,1.08,.52][k];
+const pose=(i,j)=>{const w=WAYS[way],h=inCity(i,j,enter(i,j,home(i,T))),k=CAST[i][0],gj=late(g,j),f=late(x[i],j),[ly,lp,mx,my]=LAGY[j];
+  let o=w.rest(i,h,gj,turn),a=o.a,rev=1;
+  const fill=w.near,D=Math.max(92/fill/(2*TAN),(wide?84:97)/Math.min(fill*1.2,2.1)/(2*TAN*asp)),F={p:w.near>1?[hx*.0,-4,DIST-D]:[wide?hx*D/DIST*.17:0,D*TAN*(wide?(cssH<500?.13:.09):-.07-nudgeDown),DIST-D],q:qm(qa(1,0,0,lp),UP(ly)),s:tall(k)};
+  let p=o.p,q=o.q,s=o.s;
+  if(w.again){const e=x[i],off=clamp(e*3);if(e>.34){p=F.p;q=F.q;s=F.s;a=1;rev=clamp((e-.34)/.66*2.1-j*.22)}else if(e>0){a=o.a*(1-off)+0;p=h.p}}
+  else{p=mixv(p,F.p,f);q=qs(q,F.q,f);s+=(F.s-s)*f;a+=(1-a)*f}
+  // hover: the chair leans out and its inks slide apart
+  const u=hov[i]*(1-f)*6,dr=STYLE.drift[j];p=[p[0]+dr[0]*u+mx*(1-f)*(1+p[2]/300),p[1]+dr[1]*u+my*(1-f)*(1+p[2]/300),p[2]+hov[i]*30*(1-f)];
+  if(intro<1&&!w.none)rev=Math.min(rev,clamp(intro*3.4-j*.32-i/N*.9));
+  if(h.off)a=0;if(h.thin<1)a*=1-(1-h.thin)*(1-gj)*(1-f);
+  if(g>0&&i!==chosen&&x[i]<.5){const D=DIST-p[2],sx=(p[0]/(D*TAN*asp)*.5+.5)*cssW,sy=(.5-p[1]/(D*TAN)*.5)*cssH;a*=1-gj*(wide?clamp((Math.min(300,cssW*.26)+150-sx)/80):1)*clamp(((wide?Math.min(430,cssH*.8):Math.max(cssH*.34,textEnd+70))-sy)/80)}
+  return{m:at(mv(p[0],p[1],p[2]-DIST),q4(q),sc(s),mv(0,-mid(k),0)),p,q,s,a,rev,f}};
+const part=(b,role)=>{if(!b.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,b.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,44,24);gl.vertexAttribPointer(3,1,gl.FLOAT,false,44,40);gl.uniform1f(plate.u('role'),role);gl.drawArrays(gl.TRIANGLES,0,b.n)};let only=-1;
+const pool=buf([...Array(48)].flatMap((_,k)=>{const P=a=>[Math.cos(a)*105,-.6,Math.sin(a)*105,0,1,0,Math.cos(a),Math.sin(a),0,0,0],a=k/48*6.28318;return[0,-.6,0,0,1,0,0,0,0,0,0,...P(a),...P(a+.1309)]}));
+// flatten a seat onto its own floor, along the light: that is its shadow, printed as one more ink
+const flat=(q,L)=>{const m=q4(q),l=[0,1,2].map(i=>m[i*4]*L[0]+m[i*4+1]*L[1]+m[i*4+2]*L[2]),y=Math.max(l[1],.3);return[1,0,0,0,-l[0]/y,0,-l[2]/y,0,0,0,1,0,0,-.4,0,1]};
+function render(step){
+  const w=WAYS[way],front=x.reduce((m,v,i)=>v>(m<0?.02:x[m])?i:m,-1),order=[...Array(N).keys()].filter(i=>i!==front);if(front>=0)order.push(front);
+  gl.useProgram(plate.p);gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.uniform1i(plate.u('ns'),0);const LT=LIGHTS[light],SN=unit(LT.sun);gl.uniform3f(plate.u('sun'),...SN);gl.uniform1f(plate.u('lamp'),LT.lamp||0);gl.uniformMatrix4fv(plate.u('pj'),false,PJ);gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);gl.enableVertexAttribArray(3);
+  INK.forEach((_,c)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,FB[c].f);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    for(const i of order){if(only>=0&&i!==only)continue;const k=CAST[i][0],set=SETS[CAST[i][1]],mod=MODEL[k],s=pose(i,c),dry=w.drain!=null?late(g,c)*(1-late(x[i],c)):0;let a=s.a;
+      if(i===front&&LT.floor&&(w.again?x[i]>.34:s.f>.02)){const up=q4(s.q)[6];if(up>.02){const am=clamp((w.again?s.rev:s.f)*1.2-.2);gl.disable(gl.DEPTH_TEST);
+        if(LT.lamp&&c===Y){gl.uniformMatrix4fv(plate.u('m'),false,s.m);gl.uniform1f(plate.u('amt'),am);part(pool,7)}gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
+        if(c===(set.cast??set.shade??B)){gl.uniformMatrix4fv(plate.u('m'),false,M4(s.m,flat(s.q,SN)));gl.uniform1f(plate.u('amt'),am);part(mod.b,6);part(mod.f,6);part(mod.t,6)}}}
+      if(i===front){if(w.clear&&x[i]>.3){gl.uniformMatrix4fv(plate.u('m'),false,s.m);gl.disable(gl.DEPTH_TEST);if(!(w.again&&s.rev<.5)){part(mod.b,3);part(mod.f,3);part(mod.t,3)}gl.enable(gl.DEPTH_TEST)}gl.clear(gl.DEPTH_BUFFER_BIT)}
+      gl.uniformMatrix4fv(plate.u('m'),false,s.m);gl.uniform1f(plate.u('inst'),i);gl.uniform1f(plate.u('parts'),mod.n);gl.uniform1f(plate.u('rev'),s.rev);gl.uniform1f(plate.u('fill'),set.fill||0);gl.uniform1f(plate.u('hot'),set.hot||1);gl.uniform1f(plate.u('fine'),clamp(2.3*s.s*cssH/(2*TAN*(DIST-s.p[2]))/3-.4));
+      if(dry>.02&&c===w.drain){gl.uniform1f(plate.u('amt'),Math.max(dry,.3));part(mod.b,0);part(mod.f,0);part(mod.t,0);continue}
+      a*=1-dry;if(a<.04)continue;gl.uniform1f(plate.u('amt'),a);
+      const am=v=>gl.uniform1f(plate.u('amt'),a*(v??1)),go=(mesh,l)=>{const hit=l.find(([k])=>k===c);if(hit){am(hit[2]);part(mesh,hit[1])}else if(set.solid)part(mesh,3)};   // solid seats hide their own far side in every ink
+      go(mod.b,[[set.body,0,set.ba],[set.tint,4,set.ti],[set.light,2,set.la],[set.shade,1]]);go(mod.f,[[set.frame,0,set.fa],[set.stain,4,set.si],[set.under,1]]);go(mod.t,[[set.top,0,set.ta],[set.over,4],[set.shade,1]]);
+      if(mod.leather.n){am(c===R?.8:c===B?.75:1);part(mod.leather,c===R||c===Y?0:c===B?4:3);am(1);if(c!==set.top&&c!==set.shade)part(mod.t,3)}   // leather is red over yellow, shaded in blue
+      if(mod.paper.n){am(set.pa||.62);part(mod.paper,c===B?4:3);am(1)}   // paper white, whatever is under it
+      if(mod.label.n)part(mod.label,c===(set.label||P)?0:3)   // the tissue packet stays paper white, whatever is under it
+      
+      if(LT.lamp&&c===Y&&i===front&&s.f>.1&&!Object.values(set).includes(Y)){am(.4*s.f);part(mod.b,4)}}});
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(3);gl.useProgram(press.p);gl.bindBuffer(gl.ARRAY_BUFFER,full);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const f=(n,v,k)=>gl['uniform'+k+'fv'](press.u(n),v);gl.uniform1i(press.u('ns'),0);INK.forEach((_,i)=>gl.uniform1i(press.u('l'+i),i+1));f('on',INK.map(()=>1),1);f('ink',INK.flatMap(([,h])=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)),3);f('ang',STYLE.angle.map(rad),1);f('sh',STYLE.shift.flatMap(s=>[s[0],-s[1]]),2);
+  gl.uniform2f(press.u('res'),cssW/U,cssH/U);gl.uniform2f(press.u('boil'),step*.37%1,step*.61%1);gl.uniform1f(press.u('mode'),mode);gl.uniform1f(press.u('cell'),STYLE.cell);gl.drawArrays(gl.TRIANGLES,0,3)}
+
+// ───────── 7. PAGE ─────────
+const $=i=>document.getElementById(i);let raf=0,last=-1,prev=0,down=null,queue=null;
+let seen_=0,slow=0,was=0;
+const pace=now=>{const d=now-was;was=now;if(d>400||still)return;seen_++;slow+=d>42?1:0;if(seen_<45)return;if(slow>30&&ease_>.55){ease_*=.8;fit()}seen_=slow=0};
+const tick=now=>{raf=requestAnimationFrame(tick);pace(now);const want=i=>i===chosen?1:0,moving=intro<1||cw.some(v=>v!==(city?1:0))||grip||wish>0||lift>.02||arrive.some(v=>v!==act)||x.some((v,i)=>v!==want(i))||g!==(chosen<0?0:1)||down||Math.abs(LAGY[5][0]-yaw)>.1;
+  const s=Math.floor(now/1000*(moving?STYLE.quick:STYLE.fps));if(s===last)return;last=s;const dt=Math.max(0,Math.min(.1,(now-prev)/1000));prev=now;advance(dt);if(!still&&!(calm&&chosen>=0))held=Math.floor(now/140);render(held)};
+const advance=dt=>{const go=(v,t,ms)=>still?t:v<t?Math.min(t,v+dt*1000/ms):Math.max(t,v-dt*1000/ms);if(!still)T+=dt*(calm&&chosen>=0?1-g:1-.6*g)*(hot>=0&&chosen<0?.08:1);intro=still?1:Math.min(1,intro+dt/3.2);
+  const ms=STYLE.ms*(WAYS[way].again?1.6:1);x.forEach((v,i)=>{x[i]=go(v,i===chosen?1:0,i===chosen?ms:ms*.8);hov[i]+=((i===hot&&chosen!==i?1:0)-hov[i])*(1-Math.exp(-dt*9))});g=go(g,chosen<0?0:1,ms);if(VIEWS[view][0]==='Turntable'&&chosen>=0&&!down&&!still)yaw+=dt*26*smooth((x[chosen]-.86)/.14);
+  if(queue&&g===0&&x.every(v=>!v)){way=queue.way;const c=queue.i;queue=null;marks();pickUp(c)}
+  if(chosen>=0){let d=chosen-turn;d-=Math.round(d/N)*N;turn+=g<.05?d:d*(1-Math.exp(-dt*4))}
+  textEnd=chosen<0?0:$("tale").getBoundingClientRect().bottom;{const t=wide||chosen<0?0:clamp((textEnd/cssH-.27)*1.5,0,.26);nudgeDown=still?t:nudgeDown+(t-nudgeDown)*(1-Math.exp(-dt*7))}partCrowd(dt);entrance(dt);gather(dt);intro_();
+  LAGY.forEach((l,j)=>{const lead=j?LAGY[j-1]:[yaw,pitch,...(calm&&chosen>=0?[l0m[0],l0m[1]]:(l0m=[mouse[0]*-9,mouse[1]*7]))],k=1-Math.exp(-dt*(j?26:14));for(let n=0;n<4;n++)l[n]+=still?lead[n]-l[n]:(lead[n]-l[n])*k})};
+const saved=(()=>{new ResizeObserver(()=>document.body.style.setProperty('--cap',$('cap').offsetHeight+'px')).observe($('cap'));if(!WRITING)return{};try{return JSON.parse(localStorage.getItem('chair-stories')||'{}')}catch{return{}}})(),story=n=>({...STORIES[n],...saved[n]}),title=n=>story(n).name||n,store=()=>{try{localStorage.setItem('chair-stories',JSON.stringify(saved))}catch{}};let pen=false,shown=null;
+const hush=()=>{shown=null;$('tale').className=''};
+const caption=()=>{
+  if(!act){$('cap').textContent='';return hush()}
+  if(chosen<0){$('cap').innerHTML=hot<0?'<b>'+(city||title('Collage'))+'</b>':'<b>'+title(NAMEOF(hot))+'</b>';return hush()}
+  const n=NAMEOF(chosen),t=story(n);if(!$('cap').contains(document.activeElement)){$('cap').innerHTML='<b id="nom"></b>';$('nom').textContent=t.name||n}$('nom').contentEditable=pen?'plaintext-only':'false';$('cap').oninput=()=>{saved[n]={...story(n),name:$('nom').innerText.trim()};store()};
+  for(const[id,key]of[['when','when'],['words','tale']]){const e=$(id);e.contentEditable=pen?'plaintext-only':'false';if(document.activeElement!==e)e.textContent=pen?t[key]:tidy(t[key]);e.hidden=!t[key]&&!WRITING}
+  if(shown!==chosen){shown=chosen;$('tale').className='';void $('tale').offsetWidth;$('tale').className='in'}};
+// no orphans: the last three words stay together, and a hyphenated word never splits across lines
+const tidy=t=>(t||'').replace(/(\S)-(?=\S)/g,'$1\u2060-\u2060').replace(/ (\S+) (\S+)$/,'\u00a0$1\u00a0$2');
+$('intro').replaceChildren(...((STORIES.Introduction||{}).tale||'').split(/\n+/).filter(Boolean).map(t=>{const p=document.createElement('p');p.textContent=tidy(t);return p}));
+const keep=(id,key)=>$(id).oninput=()=>{const n=NAMEOF(chosen);saved[n]={...story(n),[key]:$(id).innerText.trim()};store()};
+const marks=()=>{const w=queue?queue.way:way;[...$('ways').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===w));$('low').hidden=!act;$('cities').hidden=chosen>=0||!!queue;[...$('cities').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===city));document.body.classList.toggle('focus',chosen>=0||!!queue);$('nav').hidden=$('eye').hidden=chosen<0&&!queue;[...$('views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===view));caption()};
+const aim=()=>{const[,a,b]=VIEWS[view];let y=a+33;y+=Math.round((yaw-y)/360)*360;yaw=y;pitch=b-17+(chosen>=0&&kind(chosen)===6?17:chosen>=0&&kind(chosen)===17?11:0)};
+const pickUp=i=>{if(chosen<0&&g===0)turn=i;chosen=i;hot=-1;view=6;aim();cv.className='held';marks()},letGo=()=>{if(pen)$('write').click();chosen=-1;queue=null;cv.className='';marks()};
+// which chair is under the pointer: nearest one whose rough outline contains it
+const under=(px,py)=>{let best=-1,bd=1;for(let i=0;i<N;i++){const o=pose(i,2);if(o.a<.1)continue;const D=DIST-o.p[2],sx=(o.p[0]/(D*TAN*asp)*.5+.5)*cssW,sy=(.5-o.p[1]/(D*TAN)*.5)*cssH,r=[34,46,42,62,62,26,76,46,46,74,34,66,84,82,84,50,34,100][CAST[i][0]]*o.s/(D*TAN)*.5*cssH,d=Math.hypot(px-sx,py-sy)/Math.max(r,38);if(i===chosen?d<1.15:d<bd){if(i===chosen)return i;bd=d;best=i}}return best};
+cv.onpointermove=e=>{if(!act){const w=world(e.clientX,e.clientY);if(grip){grip.x=w[0]+grip.dx;grip.y=w[1]+grip.dy;if(Math.hypot(e.clientX-grip.cx,e.clientY-grip.cy)>(e.pointerType==='mouse'?6:10))grip.moved=1}else if(e.pointerType==='mouse'){hot=onFirst(w)?0:-1;cv.className=hot===0?'held':''}return}
+  if(e.pointerType==='mouse')mouse=[e.clientX/cssW*2-1,e.clientY/cssH*2-1];if(down){const dx=e.clientX-down[0],dy=e.clientY-down[1];if(Math.hypot(dx,dy)>(e.pointerType==='mouse'?6:12))down[4]=1;if(down[4]&&chosen>=0){yaw=down[2]+dx*.5;pitch=clamp(down[3]+dy*.3,-60,60)}return}
+  if(e.pointerType!=='mouse')return;const h=under(e.clientX,e.clientY);if(h!==hot){hot=h===chosen?-1:h;cv.className=h===chosen&&chosen>=0?'held':h>=0?'over':'';if(chosen<0)caption()}};
+const onFirst=w=>Math.hypot(w[0]-PULL[2][0],w[1]-PULL[2][1])<Math.max(62*size*1.7,64/cssW*2*hx);
+const drop=()=>{const p=[grip.x,grip.y],s=corner(),inside=p[0]<hx*.76||p[1]>-hy*.42,gone=Math.hypot(p[0]-s[0],p[1]-s[1])>Math.min(hx,hy)*.3;if(grip.moved&&inside&&gone)comeIn();else grip=null};   // not far enough: it slips back round the corner
+cv.onpointerdown=e=>{if(!act){const w=world(e.clientX,e.clientY);if(onFirst(w)){grip={x:PULL[0][0],y:PULL[0][1],dx:PULL[0][0]-w[0],dy:PULL[0][1]-w[1],cx:e.clientX,cy:e.clientY};cv.setPointerCapture(e.pointerId)}return}
+  down=[e.clientX,e.clientY,yaw,pitch,0,under(e.clientX,e.clientY)];cv.setPointerCapture(e.pointerId)};
+cv.onpointerup=e=>{if(grip){drop();return}const d=down;down=null;if(!d||d[4])return;const h=d[5];if(h<0||h===chosen)stepBack();else if(arrive[h]>.85)pickUp(h)};cv.onpointercancel=()=>{down=null;grip=null};cv.onpointerleave=()=>{if(!down){hot=-1;if(chosen<0)caption()}};
+const stepBack=()=>chosen>=0||queue?letGo():city&&setCity('');   // from a seat to its city, then back to everyone
+const stepTo=d=>{if(!act)return comeIn();const L=[...Array(N).keys()].filter(i=>!city||CITY[i]===city),at=L.indexOf(chosen);pickUp(L[at<0?0:(at+d+L.length)%L.length])};$('prev').onclick=()=>stepTo(-1);$('nxt').onclick=()=>stepTo(1);$('back').onclick=letGo;
+addEventListener('keydown',e=>{if(e.target.isContentEditable){if(e.key==='Escape')$('write').click();return}if(e.key==='Escape')stepBack();if(e.key==='ArrowRight')stepTo(1);if(e.key==='ArrowLeft')stepTo(-1)});
+$('ways').innerHTML=WAYS.map((w,i)=>`<button id="w${i}">${w.name}</button>`).join('');
+// changing the way puts the chair back first, then picks it up again the new way
+if(!PICKER)document.body.classList.add('solo');
+$('ways').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.id.slice(1),i=chosen>=0?chosen:queue?queue.i:[0,1,6,4][n];if(g===0&&chosen<0){way=n;pickUp(i)}else{chosen=-1;queue={way:n,i};marks()}};
+$('cities').innerHTML=['',...CITIES].map(c=>`<button data-c="${c}">${c||'All'}</button>`).join('');$('cities').onclick=e=>{const b=e.target.closest('button');if(b)setCity(b.dataset.c)};
+$('views').innerHTML=VIEWS.map(([n],i)=>`<button id="v${i}">${n}</button>`).join('');$('views').onclick=e=>{const b=e.target.closest('button');if(b){view=+b.id[1];aim();marks()}};
+const bg=()=>{$('calm').textContent='Background: '+(calm?'still':'moving')};bg();$('calm').onclick=()=>{calm=!calm;bg()};
+keep('when','when');keep('words','tale');$('write').hidden=$('copy').hidden=!WRITING;
+$('write').onclick=()=>{pen=!pen;$('write').textContent=pen?'Done':'Write';$('copy').hidden=!pen;document.body.classList.toggle('pen',pen);caption();if(pen)$('words').focus();else{document.activeElement?.blur();setTimeout(()=>dispatchEvent(new Event('resize')),350)}};$('copy').hidden=true;
+$('copy').onclick=async()=>{const all=Object.fromEntries(Object.keys(STORIES).map(n=>[n,story(n)]));try{await navigator.clipboard.writeText(JSON.stringify(all,null,2));$('copy').textContent='Copied'}catch{$('copy').textContent='Could not copy'}setTimeout(()=>$('copy').textContent='Copy all text',1600)};
+$('stash').onclick=stash;$('bring').onclick=comeIn;
+let settle;addEventListener('resize',()=>{if(pen)return;clearTimeout(settle);settle=setTimeout(()=>{if(innerWidth===cssW&&innerHeight===cssH)return;fit();if(!act&&!grip)PULL.forEach((p,j)=>PULL[j]=spot())},120)});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf)});cv.addEventListener('webglcontextrestored',()=>location.reload());fit();PULL.forEach((p,j)=>PULL[j]=[hx*1.5,-hy*1.5,PZ]);marks();prev=performance.now();raf=requestAnimationFrame(tick);
+document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden){prev=performance.now();raf=requestAnimationFrame(tick)}});
+}
+</script></body></html>

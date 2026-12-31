@@ -234,6 +234,23 @@
         .card-thumb:hover .card-expand,
         .card-thumb:focus-visible .card-expand { opacity: 1; transform: none; }
         .card-expand svg { width: 15px; height: 15px; display: block; }
+
+        /* ── About: floating chairs panel opened from the header ── */
+        .site-header { position: relative; z-index: 30; }
+        body.about-open { overflow: hidden; }
+        .about-panel {
+            position: fixed;
+            left: 0; right: 0; bottom: 0;
+            top: var(--about-top, 96px);
+            z-index: 20;
+            background: var(--bg);
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0s 0.25s;
+        }
+        .about-panel.open { opacity: 1; visibility: visible; transition: opacity 0.25s ease; }
+        .about-panel iframe { width: 100%; height: 100%; border: 0; display: block; }
+        .site-header { background: var(--bg); }
+
         @media (prefers-reduced-motion: reduce) {
             .card-expand { transition: opacity 0.2s ease; transform: none; }
         }
@@ -321,6 +338,7 @@
             <a class="brand" href="./">Jay Li Quek</a>
             <nav class="nav">
                 <a href="./">Home</a>
+                <a href="#about" id="about-link" aria-controls="about-panel" aria-expanded="false">About</a>
                 <input type="checkbox" id="nav-toggle" class="nav-toggle-input">
                 <label for="nav-toggle" class="nav-toggle" aria-label="Toggle menu">
                     <span></span><span></span><span></span>
@@ -331,6 +349,10 @@
                 </div>
             </nav>
         </header>
+
+        <div class="about-panel" id="about-panel" aria-hidden="true">
+            <iframe id="about-frame" title="Floating chairs" data-src="about/floating-chairs.html" allow="fullscreen"></iframe>
+        </div>
 
         <section class="intro">
             <p class="eyebrow">Based in New York, NY</p>
@@ -408,6 +430,42 @@
         video.currentTime = 3;   /* start frozen at 3 seconds */
         playObserver.observe(thumb);
     });
+    // About: reveal the floating chairs under the header; the link turns into Close.
+    (function () {
+        const link = document.getElementById('about-link');
+        const panel = document.getElementById('about-panel');
+        const frame = document.getElementById('about-frame');
+        const header = document.querySelector('.site-header');
+        function setTop() {
+            panel.style.setProperty('--about-top', header.getBoundingClientRect().bottom + 'px');
+        }
+        function open() {
+            window.scrollTo(0, 0);
+            setTop();
+            if (!frame.src) frame.src = frame.dataset.src;
+            document.body.classList.add('about-open');
+            panel.classList.add('open');
+            panel.setAttribute('aria-hidden', 'false');
+            link.textContent = 'Close';
+            link.setAttribute('aria-expanded', 'true');
+            history.replaceState(null, '', '#about');
+        }
+        function close() {
+            document.body.classList.remove('about-open');
+            panel.classList.remove('open');
+            panel.setAttribute('aria-hidden', 'true');
+            link.textContent = 'About';
+            link.setAttribute('aria-expanded', 'false');
+            if (location.hash === '#about') history.replaceState(null, '', location.pathname + location.search);
+        }
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            panel.classList.contains('open') ? close() : open();
+        });
+        addEventListener('resize', () => { if (panel.classList.contains('open')) setTop(); });
+        addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('open')) close(); });
+        if (location.hash === '#about') open();
+    })();
     </script>
 </body>
 </html>
