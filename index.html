@@ -106,15 +106,15 @@
             display: none;
             flex-direction: column;
             justify-content: center;
-            gap: 4px;
-            width: 22px;
-            height: 22px;
+            gap: 3px;
+            width: 17px;
+            height: 17px;
             cursor: pointer;
         }
         .nav-toggle span {
             display: block;
             width: 100%;
-            height: 2px;
+            height: 1.5px;
             background: var(--text);
         }
 
@@ -249,9 +249,9 @@
         .about-panel iframe { width: 100%; height: 100%; border: 0; display: block; }
         .about-close {
             position: absolute;
-            top: max(12px, env(safe-area-inset-top));   /* same row as the chairs' top bar */
+            top: calc(max(12px, env(safe-area-inset-top)) + 4px);   /* centred on the chairs' top bar row */
             right: max(clamp(12px, 2.4vw, 32px), env(safe-area-inset-right));
-            width: 44px; height: 44px;
+            width: 36px; height: 36px;
             display: flex; align-items: center; justify-content: center;
             border: 0; border-radius: 50%;
             background: rgba(26, 26, 26, 0.08);
@@ -262,7 +262,7 @@
         }
         @media (max-aspect-ratio: 23/20) { .about-close { right: max(16px, env(safe-area-inset-right)); } }
         .about-close:hover { background: rgba(26, 26, 26, 0.14); color: var(--blue); }
-        .about-close svg { width: 18px; height: 18px; }
+        .about-close svg { width: 14px; height: 14px; }
 
         @media (prefers-reduced-motion: reduce) {
             .card-expand { transition: opacity 0.2s ease; transform: none; }
